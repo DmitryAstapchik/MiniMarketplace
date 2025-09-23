@@ -7,7 +7,8 @@ Host.CreateDefaultBuilder(args)
     .ConfigureServices((context, services) =>
     {
         services.AddDbContext<AppDbContext>(options =>
-            options.UseNpgsql("Host=localhost;Port=5432;Database=devdb;Username=devuser;Password=devpass"));
+            options.UseNpgsql("Host=localhost;Port=5432;Database=devdb;Username=devuser;Password=devpass",
+            b => b.MigrationsAssembly("MiniMarketplace.Migrations")));
     })
     .Build()
     .Services
