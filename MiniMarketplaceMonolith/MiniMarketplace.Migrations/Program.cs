@@ -11,7 +11,5 @@ Host.CreateDefaultBuilder(args)
             b => b.MigrationsAssembly("MiniMarketplace.Migrations")));
     })
     .Build()
-    .Services
-    .GetRequiredService<AppDbContext>()
-    .Database
-    .Migrate();
+    .Services.GetRequiredService<AppDbContext>()
+    .Database.Migrate();
