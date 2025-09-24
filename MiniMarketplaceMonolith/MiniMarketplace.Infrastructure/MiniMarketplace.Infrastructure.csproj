@@ -6,6 +6,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\MiniMarketplace.Application\MiniMarketplace.Application.csproj" />
     <ProjectReference Include="..\MiniMarketplace.Domain\MiniMarketplace.Domain.csproj" />
   </ItemGroup>
 

@@ -1,10 +1,7 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using MiniMarketplace.Domain.Entities;
-using System.Collections.Generic;
-using System.Reflection.Emit;
 
-namespace MiniMarketplace.Infrastructure;
+namespace MiniMarketplace.Infrastructure.Persistence;
 
 public class AppDbContext : DbContext
 {
