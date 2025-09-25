@@ -4,6 +4,7 @@ using MiniMarketplace.Api.DTOs.Auth;
 using MiniMarketplace.Api.DTOs.Common;
 using MiniMarketplace.Api.Filters;
 using MiniMarketplace.Application.Auth.Commands;
+using MiniMarketplace.Application.Auth.DTOs;
 using MiniMarketplace.Application.Common;
 
 namespace MiniMarketplace.Api.Controllers;
@@ -52,5 +53,32 @@ public class AuthController(IMediator mediator) : ControllerBase
         }
 
         return Ok(new { Message = Messages.UserRegistered });
+    }
+
+    /// <summary>
+    /// User login endpoint
+    /// </summary>
+    /// <param name="request">Email and password</param>
+    /// <returns>JWT token and user info</returns>
+    [HttpPost("login")]
+    [ProducesResponseType(typeof(LoginResult), 200)]
+    [ProducesResponseType(typeof(ErrorResponse), 400)]
+    [ProducesResponseType(typeof(ErrorResponse), 401)]
+    public async Task<IActionResult> Login([FromBody] LoginRequest request)
+    {
+        var command = new LoginUserCommand(request.Email, request.Password);
+        var result = await _mediator.Send(command);
+
+        if (!result.Success)
+        {
+            return result.ErrorType switch
+            {
+                ErrorType.Validation => BadRequest(new ErrorResponse { Message = "Validation failed", Errors = result.Errors }),
+                ErrorType.Unauthorized => Unauthorized(new ErrorResponse { Message = "Unauthorized", Errors = result.Errors }),
+                _ => StatusCode(500, new ErrorResponse { Message = "Internal server error", Errors = result.Errors })
+            };
+        }
+
+        return Ok(result.Value);
     }
 }

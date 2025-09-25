@@ -6,16 +6,16 @@ using MiniMarketplace.Domain.Interfaces;
 
 namespace MiniMarketplace.Application.Auth.Handlers;
 
-public class RegisterUserHandler(IUserRepository userRepository) : IRequestHandler<RegisterUserCommand, CommandResult>
+public class RegisterUserHandler(IUserRepository userRepository) : IRequestHandler<RegisterUserCommand, CommandResult<object>>
 {
     private readonly IUserRepository _userRepository = userRepository;
 
-    public async Task<CommandResult> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
+    public async Task<CommandResult<object>> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
     {
         var existingUser = await _userRepository.GetByEmailAsync(request.Email);
         if (existingUser != null)
         {
-            return CommandResult.Fail(
+            return CommandResult<object>.Fail(
                 ["Email already exists"],
                 ErrorType.Conflict
             );
@@ -30,6 +30,6 @@ public class RegisterUserHandler(IUserRepository userRepository) : IRequestHandl
 
         await _userRepository.AddAsync(user, cancellationToken);
 
-        return CommandResult.Ok();
+        return CommandResult<object>.Ok();
     }
 }
