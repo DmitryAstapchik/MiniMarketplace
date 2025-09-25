@@ -3,8 +3,6 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
 #nullable disable
 
-#pragma warning disable CA1814 // Prefer jagged arrays over multidimensional
-
 namespace MiniMarketplace.Migrations.Migrations
 {
     /// <inheritdoc />
@@ -26,16 +24,6 @@ namespace MiniMarketplace.Migrations.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_users", x => x.Id);
-                });
-
-            migrationBuilder.InsertData(
-                table: "users",
-                columns: new[] { "Id", "Email", "PasswordHash", "Role" },
-                values: new object[,]
-                {
-                    { 1, "user1@test.com", "hashedpwd1", "customer" },
-                    { 2, "user2@test.com", "hashedpwd2", "seller" },
-                    { 3, "user3@test.com", "hashedpwd3", "admin" }
                 });
         }
 

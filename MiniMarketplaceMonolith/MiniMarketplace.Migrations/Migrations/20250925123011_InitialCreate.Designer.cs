@@ -11,7 +11,7 @@ using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 namespace MiniMarketplace.Migrations.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20250923120914_InitialCreate")]
+    [Migration("20250925123011_InitialCreate")]
     partial class InitialCreate
     {
         /// <inheritdoc />
@@ -50,29 +50,6 @@ namespace MiniMarketplace.Migrations.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("users", (string)null);
-
-                    b.HasData(
-                        new
-                        {
-                            Id = 1,
-                            Email = "user1@test.com",
-                            PasswordHash = "hashedpwd1",
-                            Role = "customer"
-                        },
-                        new
-                        {
-                            Id = 2,
-                            Email = "user2@test.com",
-                            PasswordHash = "hashedpwd2",
-                            Role = "seller"
-                        },
-                        new
-                        {
-                            Id = 3,
-                            Email = "user3@test.com",
-                            PasswordHash = "hashedpwd3",
-                            Role = "admin"
-                        });
                 });
 #pragma warning restore 612, 618
         }
