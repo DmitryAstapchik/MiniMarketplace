@@ -1,6 +1,6 @@
 using MediatR;
-using MiniMarketplace.Application.Common;
 using MiniMarketplace.Application.Auth.DTOs;
+using MiniMarketplace.Application.Common;
 
 namespace MiniMarketplace.Application.Auth.Commands;
 

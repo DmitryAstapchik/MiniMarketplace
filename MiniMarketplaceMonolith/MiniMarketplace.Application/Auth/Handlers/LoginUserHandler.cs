@@ -1,7 +1,5 @@
-using BCrypt.Net;
 using MediatR;
 using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using MiniMarketplace.Application.Auth.Commands;
 using MiniMarketplace.Application.Auth.DTOs;
@@ -41,8 +39,8 @@ public class LoginUserHandler(IUserRepository userRepository, IConfiguration con
 
         var claims = new[]
         {
-            new Claim(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-            new Claim(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Email, user.Email),
+            new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new Claim(JwtRegisteredClaimNames.Email, user.Email),
             new Claim("role", user.Role)
         };
 

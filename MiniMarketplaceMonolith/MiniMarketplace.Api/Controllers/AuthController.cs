@@ -1,11 +1,14 @@
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniMarketplace.Api.DTOs.Auth;
 using MiniMarketplace.Api.DTOs.Common;
 using MiniMarketplace.Api.Filters;
 using MiniMarketplace.Application.Auth.Commands;
 using MiniMarketplace.Application.Auth.DTOs;
+using MiniMarketplace.Application.Auth.Queries;
 using MiniMarketplace.Application.Common;
+using System.Security.Claims;
 
 namespace MiniMarketplace.Api.Controllers;
 
@@ -78,6 +81,32 @@ public class AuthController(IMediator mediator) : ControllerBase
                 _ => StatusCode(500, new ErrorResponse { Message = "Internal server error", Errors = result.Errors })
             };
         }
+
+        return Ok(result.Value);
+    }
+
+    /// <summary>
+    /// Get current logged-in user info
+    /// </summary>
+    /// <returns>User email and role</returns>
+    [HttpGet("me")]
+    [Authorize]
+    [ProducesResponseType(typeof(MeResponse), 200)]
+    [ProducesResponseType(typeof(ErrorResponse), 401)]
+    public async Task<IActionResult> Me()
+    {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (userIdClaim == null)
+            return Unauthorized(new ErrorResponse { Message = "Invalid token" });
+
+        if (!int.TryParse(userIdClaim, out var userId))
+            return Unauthorized(new ErrorResponse { Message = "Invalid user id in token" });
+
+        var result = await _mediator.Send(new GetCurrentUserQuery(userId));
+
+        if (!result.Success)
+            return Unauthorized(new ErrorResponse { Message = result.Errors.FirstOrDefault() ?? "Unauthorized" });
 
         return Ok(result.Value);
     }
