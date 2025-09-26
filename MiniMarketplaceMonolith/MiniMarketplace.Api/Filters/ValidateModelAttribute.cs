@@ -15,7 +15,7 @@ namespace MiniMarketplace.Api.Filters
                     .Select(e => e.ErrorMessage)
                     .ToList();
 
-                var result = CommandResult.Fail(errors, ErrorType.Validation);
+                var result = CommandResult<object>.Fail(errors, ErrorType.Validation);
 
                 context.Result = new BadRequestObjectResult(new
                 {

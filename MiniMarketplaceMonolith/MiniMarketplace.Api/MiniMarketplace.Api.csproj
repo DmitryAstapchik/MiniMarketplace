@@ -17,4 +17,8 @@
     <ProjectReference Include="..\MiniMarketplace.Infrastructure\MiniMarketplace.Infrastructure.csproj" />
   </ItemGroup>
 
+	<PropertyGroup>
+		<UserSecretsId>MiniMarketplace.Api</UserSecretsId>
+	</PropertyGroup>
+
 </Project>

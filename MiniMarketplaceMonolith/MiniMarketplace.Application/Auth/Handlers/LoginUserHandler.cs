@@ -14,25 +14,25 @@ using System.Text;
 
 namespace MiniMarketplace.Application.Auth.Handlers;
 
-public class LoginUserHandler(IUserRepository userRepository, IConfiguration configuration) : IRequestHandler<LoginUserCommand, CommandResult<LoginResult>>
+public class LoginUserHandler(IUserRepository userRepository, IConfiguration configuration) : IRequestHandler<LoginUserCommand, CommandResult<LoginResponse>>
 {
     private readonly IUserRepository _userRepository = userRepository;
     private readonly IConfiguration _configuration = configuration;
 
-    public async Task<CommandResult<LoginResult>> Handle(LoginUserCommand request, CancellationToken cancellationToken)
+    public async Task<CommandResult<LoginResponse>> Handle(LoginUserCommand request, CancellationToken cancellationToken)
     {
         var user = await _userRepository.GetByEmailAsync(request.Email);
         if (user is null)
-            return CommandResult<LoginResult>.Fail(["Invalid email or password"], ErrorType.Unauthorized);
+            return CommandResult<LoginResponse>.Fail(["Invalid email or password"], ErrorType.Unauthorized);
 
         if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
-            return CommandResult<LoginResult>.Fail(["Invalid email or password"], ErrorType.Unauthorized);
+            return CommandResult<LoginResponse>.Fail(["Invalid email or password"], ErrorType.Unauthorized);
 
         var token = GenerateJwtToken(user);
 
-        var result = new LoginResult(token, user.Email, user.Role);
+        var result = new LoginResponse(token, user.Email, user.Role);
 
-        return CommandResult<LoginResult>.Ok(result);
+        return CommandResult<LoginResponse>.Ok(result);
     }
 
     private string GenerateJwtToken(User user)

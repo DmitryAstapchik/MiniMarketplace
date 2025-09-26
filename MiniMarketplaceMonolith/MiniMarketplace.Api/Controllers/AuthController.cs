@@ -31,11 +31,11 @@ public class AuthController(IMediator mediator) : ControllerBase
     /// 500 InternalServerError for unexpected errors.
     /// </returns>
     [HttpPost("register")]
-    [ProducesResponseType(typeof(object), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status500InternalServerError)]
+    [ProducesResponseType(typeof(object), 200)]
+    [ProducesResponseType(typeof(ErrorResponse), 400)]
+    [ProducesResponseType(typeof(ErrorResponse), 409)]
+    [ProducesResponseType(typeof(ErrorResponse), 401)]
+    [ProducesResponseType(typeof(ErrorResponse), 500)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
         var command = new RegisterUserCommand(request.Email, request.Password);
@@ -61,7 +61,7 @@ public class AuthController(IMediator mediator) : ControllerBase
     /// <param name="request">Email and password</param>
     /// <returns>JWT token and user info</returns>
     [HttpPost("login")]
-    [ProducesResponseType(typeof(LoginResult), 200)]
+    [ProducesResponseType(typeof(LoginResponse), 200)]
     [ProducesResponseType(typeof(ErrorResponse), 400)]
     [ProducesResponseType(typeof(ErrorResponse), 401)]
     public async Task<IActionResult> Login([FromBody] LoginRequest request)

@@ -4,4 +4,4 @@ using MiniMarketplace.Application.Auth.DTOs;
 
 namespace MiniMarketplace.Application.Auth.Commands;
 
-public record LoginUserCommand(string Email, string Password) : IRequest<CommandResult<LoginResult>>;
+public record LoginUserCommand(string Email, string Password) : IRequest<CommandResult<LoginResponse>>;
