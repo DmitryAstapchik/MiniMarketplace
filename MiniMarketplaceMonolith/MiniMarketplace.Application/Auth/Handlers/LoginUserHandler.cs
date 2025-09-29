@@ -12,10 +12,10 @@ using System.Text;
 
 namespace MiniMarketplace.Application.Auth.Handlers;
 
-public class LoginUserHandler(IUserRepository userRepository, IConfiguration configuration) : IRequestHandler<LoginUserCommand, CommandResult<LoginResponse>>
+public class LoginUserHandler(IUserRepository userRepository, IJwtTokenService jwtTokenService) : IRequestHandler<LoginUserCommand, CommandResult<LoginResponse>>
 {
     private readonly IUserRepository _userRepository = userRepository;
-    private readonly IConfiguration _configuration = configuration;
+    private readonly IJwtTokenService _jwtTokenService = jwtTokenService;
 
     public async Task<CommandResult<LoginResponse>> Handle(LoginUserCommand request, CancellationToken cancellationToken)
     {
@@ -26,32 +26,10 @@ public class LoginUserHandler(IUserRepository userRepository, IConfiguration con
         if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
             return CommandResult<LoginResponse>.Fail(["Invalid email or password"], ErrorType.Unauthorized);
 
-        var token = GenerateJwtToken(user);
+        var token = _jwtTokenService.GenerateToken(user);
 
         var result = new LoginResponse(token, user.Email, user.Role);
 
         return CommandResult<LoginResponse>.Ok(result);
-    }
-
-    private string GenerateJwtToken(User user)
-    {
-        var key = Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!);
-
-        var claims = new[]
-        {
-            new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-            new Claim(JwtRegisteredClaimNames.Email, user.Email),
-            new Claim("role", user.Role)
-        };
-
-        var token = new JwtSecurityToken(
-            issuer: _configuration["Jwt:Issuer"],
-            audience: _configuration["Jwt:Audience"],
-            claims: claims,
-            expires: DateTime.UtcNow.AddHours(2),
-            signingCredentials: new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256)
-        );
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }
