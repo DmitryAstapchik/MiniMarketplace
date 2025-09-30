@@ -2,6 +2,7 @@
 using MiniMarketplace.Application.Auth.DTOs;
 using MiniMarketplace.Application.Auth.Queries;
 using MiniMarketplace.Application.Common;
+using MiniMarketplace.Domain.Constants;
 using MiniMarketplace.Domain.Interfaces;
 
 namespace MiniMarketplace.Application.Auth.Handlers;
@@ -16,7 +17,7 @@ public class GetCurrentUserHandler(IUserRepository userRepository) : IRequestHan
 
         if (user == null)
             return CommandResult<MeResponse>.Fail(
-                ["User not found"],
+                [AuthMessages.UserNotFound],
                 ErrorType.Unauthorized
             );
 

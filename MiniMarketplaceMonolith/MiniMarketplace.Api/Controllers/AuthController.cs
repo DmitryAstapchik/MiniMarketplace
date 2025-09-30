@@ -8,7 +8,7 @@ using MiniMarketplace.Api.Filters;
 using MiniMarketplace.Application.Auth.Commands;
 using MiniMarketplace.Application.Auth.DTOs;
 using MiniMarketplace.Application.Auth.Queries;
-using MiniMarketplace.Application.Common;
+using MiniMarketplace.Domain.Constants;
 using System.Security.Claims;
 
 namespace MiniMarketplace.Api.Controllers;
@@ -27,12 +27,11 @@ public class AuthController(IMediator mediator) : ControllerBase
     /// Registers a new user.
     /// </summary>
     /// <param name="request">The registration request containing email and password.</param>
-    /// <returns>A success message if registration succeeds</returns>
+    /// <returns>204 status if registration succeeds</returns>
     [HttpPost("register")]
-    [ProducesResponseType(typeof(object), 200)]
+    [ProducesResponseType(typeof(object), 204)]
     [ProducesResponseType(typeof(ErrorResponse), 400)]
     [ProducesResponseType(typeof(ErrorResponse), 409)]
-    [ProducesResponseType(typeof(ErrorResponse), 401)]
     [ProducesResponseType(typeof(ErrorResponse), 500)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
@@ -71,7 +70,7 @@ public class AuthController(IMediator mediator) : ControllerBase
     {
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (userIdClaim is null || !int.TryParse(userIdClaim, out var userId))
-            return Unauthorized(new ErrorResponse { Message = "Invalid token" });
+            return Unauthorized(new ErrorResponse { Message = AuthMessages.TokenInvalid });
 
         var query = new GetCurrentUserQuery(userId);
         var result = await _mediator.Send(query);
@@ -93,7 +92,7 @@ public class AuthController(IMediator mediator) : ControllerBase
     {
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (userIdClaim is null || !int.TryParse(userIdClaim, out var userId))
-            return Unauthorized(new ErrorResponse { Message = "Invalid token" });
+            return Unauthorized(new ErrorResponse { Message = AuthMessages.TokenInvalid });
 
         var command = new UpdateUserProfileCommand(userId, request.Email, request.Password);
         var result = await _mediator.Send(command);

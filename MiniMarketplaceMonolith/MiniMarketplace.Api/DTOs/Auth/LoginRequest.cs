@@ -1,14 +1,15 @@
+using MiniMarketplace.Domain.Constants;
 using System.ComponentModel.DataAnnotations;
 
 namespace MiniMarketplace.Api.DTOs.Auth;
 
 public class LoginRequest
 {
-    [Required(ErrorMessage = "Email is required")]
-    [EmailAddress(ErrorMessage = "Invalid email format")]
+    [Required(ErrorMessage = AuthMessages.EmailRequired)]
+    [EmailAddress(ErrorMessage = AuthMessages.EmailInvalid)]
     public string Email { get; set; } = null!;
 
-    [Required(ErrorMessage = "Password is required")]
-    [MinLength(6, ErrorMessage = "Password must be at least 6 characters")]
+    [Required(ErrorMessage = AuthMessages.PasswordRequired)]
+    [MinLength(6, ErrorMessage = AuthMessages.PasswordTooShort)]
     public string Password { get; set; } = null!;
 }

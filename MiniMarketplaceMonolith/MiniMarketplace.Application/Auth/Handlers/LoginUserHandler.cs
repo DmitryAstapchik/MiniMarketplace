@@ -1,14 +1,9 @@
 using MediatR;
-using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
 using MiniMarketplace.Application.Auth.Commands;
 using MiniMarketplace.Application.Auth.DTOs;
 using MiniMarketplace.Application.Common;
-using MiniMarketplace.Domain.Entities;
+using MiniMarketplace.Domain.Constants;
 using MiniMarketplace.Domain.Interfaces;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 
 namespace MiniMarketplace.Application.Auth.Handlers;
 
@@ -21,10 +16,10 @@ public class LoginUserHandler(IUserRepository userRepository, IJwtTokenService j
     {
         var user = await _userRepository.GetByEmailAsync(request.Email);
         if (user is null)
-            return CommandResult<LoginResponse>.Fail(["Invalid email or password"], ErrorType.Unauthorized);
+            return CommandResult<LoginResponse>.Fail([AuthMessages.LoginFailed], ErrorType.Unauthorized);
 
         if (!BCrypt.Net.BCrypt.Verify(request.Password, user.PasswordHash))
-            return CommandResult<LoginResponse>.Fail(["Invalid email or password"], ErrorType.Unauthorized);
+            return CommandResult<LoginResponse>.Fail([AuthMessages.LoginFailed], ErrorType.Unauthorized);
 
         var token = _jwtTokenService.GenerateToken(user);
 
