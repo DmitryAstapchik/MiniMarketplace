@@ -1,6 +1,7 @@
 using MediatR;
 using MiniMarketplace.Application.Auth.Commands;
 using MiniMarketplace.Application.Common;
+using MiniMarketplace.Domain.Constants;
 using MiniMarketplace.Domain.Entities;
 using MiniMarketplace.Domain.Interfaces;
 
@@ -16,7 +17,7 @@ public class RegisterUserHandler(IUserRepository userRepository) : IRequestHandl
         if (existingUser != null)
         {
             return CommandResult<object>.Fail(
-                ["Email already exists"],
+                [AuthMessages.EmailAlreadyTaken],
                 ErrorType.Conflict
             );
         }
@@ -30,6 +31,6 @@ public class RegisterUserHandler(IUserRepository userRepository) : IRequestHandl
 
         await _userRepository.AddAsync(user, cancellationToken);
 
-        return CommandResult<object>.Ok();
+        return CommandResult<object>.Ok(AuthMessages.RegistrationSuccess);
     }
 }

@@ -1,5 +1,5 @@
 ﻿using MediatR;
-using MiniMarketplace.Api.DTOs.Auth;
+using MiniMarketplace.Application.Auth.DTOs;
 using MiniMarketplace.Application.Common;
 
 namespace MiniMarketplace.Application.Auth.Queries;

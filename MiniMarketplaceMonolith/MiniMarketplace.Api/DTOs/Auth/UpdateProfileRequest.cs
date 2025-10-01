@@ -1,0 +1,13 @@
+﻿using MiniMarketplace.Domain.Constants;
+using System.ComponentModel.DataAnnotations;
+
+namespace MiniMarketplace.Api.DTOs.Auth;
+
+public class UpdateProfileRequest
+{
+    [EmailAddress(ErrorMessage = AuthMessages.EmailInvalid)]
+    public string? Email { get; set; }
+
+    [MinLength(6, ErrorMessage = AuthMessages.PasswordTooShort)]
+    public string? Password { get; set; }
+}

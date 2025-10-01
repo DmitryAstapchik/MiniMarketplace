@@ -1,3 +1,3 @@
-﻿namespace MiniMarketplace.Api.DTOs.Auth;
+﻿namespace MiniMarketplace.Application.Auth.DTOs;
 
 public record MeResponse(string Email, string Role);
