@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using MiniMarketplace.Application.Common;
+using MiniMarketplace.Domain.Constants;
 
 namespace MiniMarketplace.Api.Filters
 {
@@ -19,7 +20,7 @@ namespace MiniMarketplace.Api.Filters
 
                 context.Result = new BadRequestObjectResult(new
                 {
-                    Message = "Validation failed",
+                    Message = AuthMessages.ValidationFailed,
                     result.Errors
                 });
             }

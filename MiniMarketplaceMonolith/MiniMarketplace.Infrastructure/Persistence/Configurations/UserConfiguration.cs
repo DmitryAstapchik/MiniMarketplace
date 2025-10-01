@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using MiniMarketplace.Domain.Entities;
+using MiniMarketplace.Domain.Enums;
 
 namespace MiniMarketplace.Infrastructure.Persistence.Configurations;
 
@@ -18,6 +19,6 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
             .IsRequired();
 
         builder.Property(u => u.Role)
-            .HasDefaultValue("customer");
+            .HasDefaultValue(UserRole.Customer.ToString());
     }
 }

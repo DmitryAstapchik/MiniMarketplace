@@ -11,5 +11,9 @@
         public const string PasswordRequired = "Password is required.";
         public const string PasswordTooShort = "Password must be at least 6 characters.";
         public const string TokenInvalid = "Invalid token.";
+        public const string ValidationFailed = "Validation failed.";
+        public const string ConflictOccurred = "Conflict occurred";
+        public const string Unauthorized = "Unauthorized";
+        public const string InternalServerError = "Internal server error";
     }
 }
