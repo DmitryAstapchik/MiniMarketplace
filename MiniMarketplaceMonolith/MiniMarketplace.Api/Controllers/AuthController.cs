@@ -14,7 +14,7 @@ using System.Security.Claims;
 namespace MiniMarketplace.Api.Controllers;
 
 /// <summary>
-/// Controller for handling user authentication and registration.
+/// Controller for handling user authentication, registration, and profile management.
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
@@ -24,12 +24,15 @@ public class AuthController(IMediator mediator) : ControllerBase
     private readonly IMediator _mediator = mediator;
 
     /// <summary>
-    /// Registers a new user.
+    /// Registers a new user account.
     /// </summary>
     /// <param name="request">The registration request containing email and password.</param>
-    /// <returns>204 status if registration succeeds</returns>
+    /// <response code="200">Registration succeeded with a success message.</response>
+    /// <response code="400">Invalid input model.</response>
+    /// <response code="409">Email is already taken.</response>
+    /// <response code="500">Unexpected server error.</response>
     [HttpPost("register")]
-    [ProducesResponseType(typeof(object), 204)]
+    [ProducesResponseType(typeof(object), 200)]
     [ProducesResponseType(typeof(ErrorResponse), 400)]
     [ProducesResponseType(typeof(ErrorResponse), 409)]
     [ProducesResponseType(typeof(ErrorResponse), 500)]
@@ -41,10 +44,13 @@ public class AuthController(IMediator mediator) : ControllerBase
     }
 
     /// <summary>
-    /// User login endpoint
+    /// Logs in a user with email and password.
     /// </summary>
-    /// <param name="request">Email and password</param>
-    /// <returns>JWT token and user info</returns>
+    /// <param name="request">The login request containing email and password.</param>
+    /// <response code="200">Returns JWT token and user information.</response>
+    /// <response code="400">Invalid input model.</response>
+    /// <response code="401">Credentials are incorrect.</response>
+    /// <response code="500">Unexpected server error.</response>
     [HttpPost("login")]
     [ProducesResponseType(typeof(LoginResponse), 200)]
     [ProducesResponseType(typeof(ErrorResponse), 400)]
@@ -58,9 +64,11 @@ public class AuthController(IMediator mediator) : ControllerBase
     }
 
     /// <summary>
-    /// Get current logged-in user info
+    /// Retrieves information about the currently authenticated user.
     /// </summary>
-    /// <returns>User email and role</returns>
+    /// <response code="200">Returns user email and role.</response>
+    /// <response code="401">JWT token is missing or invalid.</response>
+    /// <response code="500">Unexpected server error.</response>
     [HttpGet("me")]
     [Authorize]
     [ProducesResponseType(typeof(MeResponse), 200)]
@@ -78,10 +86,13 @@ public class AuthController(IMediator mediator) : ControllerBase
     }
 
     /// <summary>
-    /// Updates the profile of the current authenticated user.
+    /// Updates the profile of the currently authenticated user.
     /// </summary>
-    /// <param name="request">New email and password</param>
-    /// <returns>Returns a JWT token, email, and role of the user</returns>
+    /// <param name="request">The request containing new email and/or password.</param>
+    /// <response code="200">Profile updated successfully, returns new JWT token, email, and role.</response>
+    /// <response code="400">Invalid input data.</response>
+    /// <response code="401">JWT token is missing or invalid.</response>
+    /// <response code="500">Unexpected server error.</response>
     [HttpPut("me")]
     [Authorize]
     [ProducesResponseType(typeof(LoginResponse), 200)]

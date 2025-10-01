@@ -20,6 +20,7 @@
 
 	<PropertyGroup>
 		<UserSecretsId>MiniMarketplace.Api</UserSecretsId>
+		<GenerateDocumentationFile>True</GenerateDocumentationFile>
 	</PropertyGroup>
 
 </Project>
