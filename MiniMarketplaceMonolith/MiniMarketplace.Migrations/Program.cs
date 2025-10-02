@@ -2,7 +2,9 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using MiniMarketplace.Domain.Interfaces;
 using MiniMarketplace.Infrastructure.Persistence;
+using MiniMarketplace.Infrastructure.Repositories;
 
 var webApiPath = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "MiniMarketplace.Api");
 
@@ -22,6 +24,10 @@ using var host = Host.CreateDefaultBuilder(args)
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(connectionString,
                 b => b.MigrationsAssembly("MiniMarketplace.Migrations")));
+
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IUnitOfWork, UnitOfWork>();
     })
     .Build();
 
@@ -30,5 +36,12 @@ var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
 await dbContext.Database.MigrateAsync();
 
-var seedFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "users.json");
-await DbSeeder.SeedUsersAsync(dbContext, seedFilePath);
+var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+
+var usersFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "users.json");
+await DbSeeder.SeedUsersAsync(unitOfWork, usersFilePath);
+
+var productsFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "products.json");
+await DbSeeder.SeedProductsAsync(unitOfWork, productsFilePath);
+
+Console.WriteLine("Database migration and seeding completed.");

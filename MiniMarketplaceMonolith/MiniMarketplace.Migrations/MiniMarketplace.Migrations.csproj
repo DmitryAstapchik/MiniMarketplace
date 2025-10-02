@@ -29,6 +29,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="Seeds\products.json">
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <None Update="Seeds\users.json">
       <CopyToOutputDirectory>Always</CopyToOutputDirectory>
     </None>

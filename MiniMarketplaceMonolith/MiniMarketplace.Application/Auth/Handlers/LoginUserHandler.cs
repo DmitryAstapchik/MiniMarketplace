@@ -7,14 +7,14 @@ using MiniMarketplace.Domain.Interfaces;
 
 namespace MiniMarketplace.Application.Auth.Handlers;
 
-public class LoginUserHandler(IUserRepository userRepository, IJwtTokenService jwtTokenService) : IRequestHandler<LoginUserCommand, CommandResult<LoginResponse>>
+public class LoginUserHandler(IUnitOfWork unitOfWork, IJwtTokenService jwtTokenService) : IRequestHandler<LoginUserCommand, CommandResult<LoginResponse>>
 {
-    private readonly IUserRepository _userRepository = userRepository;
+    private readonly IUnitOfWork _unitOfWork = unitOfWork;
     private readonly IJwtTokenService _jwtTokenService = jwtTokenService;
 
     public async Task<CommandResult<LoginResponse>> Handle(LoginUserCommand request, CancellationToken cancellationToken)
     {
-        var user = await _userRepository.GetByEmailAsync(request.Email);
+        var user = await _unitOfWork.Users.GetByEmailAsync(request.Email, cancellationToken);
         if (user is null)
             return CommandResult<LoginResponse>.Fail([AuthMessages.LoginFailed], ErrorType.Unauthorized);
 

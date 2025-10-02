@@ -2,52 +2,38 @@
 using MiniMarketplace.Domain.Entities;
 using MiniMarketplace.Domain.Interfaces;
 using MiniMarketplace.Infrastructure.Persistence;
+using System.Linq.Expressions;
 
-namespace MiniMarketplace.Infrastructure.Repositories
+namespace MiniMarketplace.Infrastructure.Repositories;
+
+public class BaseRepository<T>(AppDbContext context) : IRepository<T> where T : BaseEntity
 {
-    public abstract class BaseRepository<T> : IRepository<T> where T : BaseEntity
+    protected readonly AppDbContext _context = context;
+    protected readonly DbSet<T> _dbSet = context.Set<T>();
+
+    public virtual async Task<T?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
+        await _dbSet.FindAsync([id], cancellationToken);
+
+    public virtual async Task<IEnumerable<T>> GetAllAsync(CancellationToken cancellationToken = default) =>
+        await _dbSet.ToListAsync(cancellationToken);
+
+    public virtual async Task AddAsync(T entity, CancellationToken cancellationToken = default) =>
+        await _dbSet.AddAsync(entity, cancellationToken);
+
+    public virtual Task UpdateAsync(T entity, CancellationToken cancellationToken = default)
     {
-        protected readonly AppDbContext _context;
-        protected readonly DbSet<T> _dbSet;
+        _dbSet.Update(entity);
+        return Task.CompletedTask;
+    }
 
-        protected BaseRepository(AppDbContext context)
-        {
-            _context = context;
-            _dbSet = _context.Set<T>();
-        }
+    public virtual Task DeleteAsync(T entity, CancellationToken cancellationToken = default)
+    {
+        _dbSet.Remove(entity);
+        return Task.CompletedTask;
+    }
 
-        public virtual async Task<T?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
-        {
-            return await _dbSet.FindAsync([id], cancellationToken);
-        }
-
-        public virtual async Task<IEnumerable<T>> GetAllAsync(CancellationToken cancellationToken = default)
-        {
-            return await _dbSet.ToListAsync(cancellationToken);
-        }
-
-        public virtual async Task AddAsync(T entity, CancellationToken cancellationToken = default)
-        {
-            ArgumentNullException.ThrowIfNull(entity);
-
-            await _dbSet.AddAsync(entity, cancellationToken);
-            await _context.SaveChangesAsync(cancellationToken);
-        }
-
-        public virtual async Task UpdateAsync(T entity, CancellationToken cancellationToken = default)
-        {
-            ArgumentNullException.ThrowIfNull(entity);
-
-            _dbSet.Update(entity);
-            await _context.SaveChangesAsync(cancellationToken);
-        }
-
-        public virtual async Task DeleteAsync(T entity, CancellationToken cancellationToken = default)
-        {
-            ArgumentNullException.ThrowIfNull(entity);
-
-            _dbSet.Remove(entity);
-            await _context.SaveChangesAsync(cancellationToken);
-        }
+    public virtual async Task<IEnumerable<T>> FindAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default)
+    {
+        return await _dbSet.Where(predicate).ToListAsync(cancellationToken);
     }
 }

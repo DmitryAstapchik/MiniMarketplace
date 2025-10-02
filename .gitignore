@@ -40,7 +40,8 @@ docker-compose.override.yml
 # =========================
 # Seeds / Test Data
 # =========================
-MiniMarketplaceMonolith/MiniMarketplace.Migrations/Seeds/users.json
+/MiniMarketplaceMonolith/MiniMarketplace.Migrations/Seeds/users.json
+/MiniMarketplaceMonolith/MiniMarketplace.Migrations/Seeds/products.json
 
 # =========================
 # Logs
