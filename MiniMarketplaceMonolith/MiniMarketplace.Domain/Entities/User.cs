@@ -1,5 +1,4 @@
 using MiniMarketplace.Domain.Enums;
-using MiniMarketplace.Domain.Interfaces;
 
 namespace MiniMarketplace.Domain.Entities;
 

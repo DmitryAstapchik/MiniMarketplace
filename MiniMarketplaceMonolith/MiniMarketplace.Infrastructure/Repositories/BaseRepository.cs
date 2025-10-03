@@ -32,8 +32,6 @@ public class BaseRepository<T>(AppDbContext context) : IRepository<T> where T : 
         return Task.CompletedTask;
     }
 
-    public virtual async Task<IEnumerable<T>> FindAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default)
-    {
-        return await _dbSet.Where(predicate).ToListAsync(cancellationToken);
-    }
+    public virtual async Task<IEnumerable<T>> FindAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default) =>
+        await _dbSet.Where(predicate).ToListAsync(cancellationToken);
 }

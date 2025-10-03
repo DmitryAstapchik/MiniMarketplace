@@ -32,14 +32,12 @@ public static class DbSeeder
 
     public static async Task SeedProductsAsync(IUnitOfWork unitOfWork, string seedFilePath)
     {
-        if ((await unitOfWork.Products.FindAsync(p => true)).Any())
-            return;
+        if ((await unitOfWork.Products.FindAsync(p => true)).Any()) return;
 
         var json = await File.ReadAllTextAsync(seedFilePath);
         var products = JsonSerializer.Deserialize<List<Product>>(json);
 
-        if (products == null || products.Count == 0)
-            return;
+        if (products == null || products.Count == 0) return;
 
         foreach (var product in products)
         {
