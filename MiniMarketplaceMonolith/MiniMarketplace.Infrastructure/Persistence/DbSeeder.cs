@@ -37,12 +37,30 @@ public static class DbSeeder
         if ((await unitOfWork.Products.FindAsync(p => true)).Any()) return;
 
         var json = await File.ReadAllTextAsync(seedFilePath);
-        var products = JsonSerializer.Deserialize<List<Product>>(json);
+        var productsSeed = JsonSerializer.Deserialize<List<ProductSeed>>(json);
 
-        if (products == null || products.Count == 0) return;
+        if (productsSeed == null || productsSeed.Count == 0) return;
 
-        foreach (var product in products)
+        foreach (var p in productsSeed)
         {
+            var seller = await unitOfWork.Users.GetByEmailAsync(p.SellerEmail);
+            if (seller is null)
+            {
+                Console.WriteLine($"Seller with email {p.SellerEmail} not found. Skipping product {p.Name}.");
+                continue;
+            }
+
+            var product = new Product
+            {
+                Name = p.Name,
+                Description = p.Description,
+                Price = p.Price,
+                Stock = p.Stock,
+                OnSale = p.OnSale,
+                SellerId = seller.Id,
+                Seller = seller
+            };
+
             await unitOfWork.Products.AddAsync(product);
         }
 
@@ -57,4 +75,14 @@ public class UserSeed
     public required string Password { get; set; }
     public required string Name { get; set; }
     public string Role { get; set; } = UserRole.Customer.ToString();
+}
+
+public class ProductSeed
+{
+    public required string Name { get; set; }
+    public required string Description { get; set; }
+    public decimal Price { get; set; }
+    public int Stock { get; set; }
+    public required string SellerEmail { get; set; }
+    public bool OnSale { get; set; }
 }
