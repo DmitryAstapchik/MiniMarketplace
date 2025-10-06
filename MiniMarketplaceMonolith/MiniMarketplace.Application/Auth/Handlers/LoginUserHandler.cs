@@ -23,7 +23,7 @@ public class LoginUserHandler(IUnitOfWork unitOfWork, IJwtTokenService jwtTokenS
 
         var token = _jwtTokenService.GenerateToken(user);
 
-        var result = new LoginResponse(token, user.Email, user.Role);
+        var result = new LoginResponse(token, user.Email, user.Role, user.Name);
 
         return CommandResult<LoginResponse>.Ok(result);
     }

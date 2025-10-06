@@ -32,9 +32,14 @@ public class UpdateUserProfileHandler(IUnitOfWork unitOfWork, IJwtTokenService j
             user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
         }
 
+        if (!string.IsNullOrEmpty(request.Name))
+        {
+            user.Name = request.Name;
+        }
+
         await _unitOfWork.Users.UpdateAsync(user, cancellationToken);
         var token = _jwtTokenService.GenerateToken(user);
-        var response = new LoginResponse(token, user.Email, user.Role);
+        var response = new LoginResponse(token, user.Email, user.Role, user.Name);
         return CommandResult<LoginResponse>.Ok(response);
     }
 }

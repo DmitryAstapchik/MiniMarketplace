@@ -10,4 +10,7 @@ public class UpdateProfileRequest
 
     [MinLength(6, ErrorMessage = AuthMessages.PasswordTooShort)]
     public string? Password { get; set; }
+
+    [MaxLength(100, ErrorMessage = AuthMessages.NameTooLong)]
+    public string? Name { get; set; }
 }

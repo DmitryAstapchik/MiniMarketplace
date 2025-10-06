@@ -21,6 +21,6 @@ public class GetCurrentUserHandler(IUnitOfWork unitOfWork) : IRequestHandler<Get
                 ErrorType.Unauthorized
             );
 
-        return CommandResult<MeResponse>.Ok(new MeResponse(user.Email, user.Role));
+        return CommandResult<MeResponse>.Ok(new MeResponse(user.Email, user.Role, user.Name));
     }
 }

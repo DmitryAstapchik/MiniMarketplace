@@ -27,6 +27,7 @@ public class RegisterUserHandler(IUnitOfWork unitOfWork) : IRequestHandler<Regis
         {
             Email = request.Email,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
+            Name = request.Name,
             Role = UserRole.Customer.ToString()
         };
 
