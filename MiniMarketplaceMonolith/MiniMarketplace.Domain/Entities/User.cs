@@ -4,7 +4,8 @@ namespace MiniMarketplace.Domain.Entities;
 
 public class User : BaseEntity
 {
-    public string Email { get; set; } = null!;
-    public string PasswordHash { get; set; } = null!;
+    public required string Email { get; set; }
+    public required string PasswordHash { get; set; }
+    public required string Name { get; set; }
     public string Role { get; set; } = UserRole.Customer.ToString();
 }

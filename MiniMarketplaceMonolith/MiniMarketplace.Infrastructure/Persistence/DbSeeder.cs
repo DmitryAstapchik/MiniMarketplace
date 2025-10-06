@@ -1,4 +1,5 @@
 ﻿using MiniMarketplace.Domain.Entities;
+using MiniMarketplace.Domain.Enums;
 using MiniMarketplace.Domain.Interfaces;
 using System.Text.Json;
 
@@ -19,6 +20,7 @@ public static class DbSeeder
         {
             Email = u.Email,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(u.Password),
+            Name = u.Name,
             Role = u.Role
         }).ToList();
 
@@ -51,7 +53,8 @@ public static class DbSeeder
 public class UserSeed
 {
     public int Id { get; set; }
-    public string Email { get; set; } = null!;
-    public string Password { get; set; } = null!;
-    public string Role { get; set; } = null!;
+    public required string Email { get; set; }
+    public required string Password { get; set; }
+    public required string Name { get; set; }
+    public string Role { get; set; } = UserRole.Customer.ToString();
 }
