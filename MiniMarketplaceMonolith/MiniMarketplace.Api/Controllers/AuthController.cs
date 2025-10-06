@@ -38,7 +38,7 @@ public class AuthController(IMediator mediator) : ControllerBase
     [ProducesResponseType(typeof(ErrorResponse), 500)]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
-        var command = new RegisterUserCommand(request.Email, request.Password);
+        var command = new RegisterUserCommand(request.Email, request.Password, request.Name);
         var result = await _mediator.Send(command);
         return result.ToActionResult();
     }
@@ -105,7 +105,7 @@ public class AuthController(IMediator mediator) : ControllerBase
         if (userIdClaim is null || !int.TryParse(userIdClaim, out var userId))
             return Unauthorized(new ErrorResponse { Message = AuthMessages.TokenInvalid });
 
-        var command = new UpdateUserProfileCommand(userId, request.Email, request.Password);
+        var command = new UpdateUserProfileCommand(userId, request.Email, request.Password, request.Name);
         var result = await _mediator.Send(command);
         return result.ToActionResult();
     }
