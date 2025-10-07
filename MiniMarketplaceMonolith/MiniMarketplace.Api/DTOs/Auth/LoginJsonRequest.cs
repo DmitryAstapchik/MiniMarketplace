@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MiniMarketplace.Api.DTOs.Auth;
 
-public class LoginRequest
+public class LoginJsonRequest
 {
     [Required(ErrorMessage = AuthMessages.EmailRequired)]
     [EmailAddress(ErrorMessage = AuthMessages.EmailInvalid)]

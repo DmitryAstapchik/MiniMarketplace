@@ -52,19 +52,35 @@ builder.Services.AddAuthentication(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(c =>
 {
-    c.SwaggerDoc("v1", new OpenApiInfo { Title = "MiniMarketplace API", Version = "v1" });
+    c.SwaggerDoc("v1", new OpenApiInfo
+    {
+        Title = "MiniMarketplace API",
+        Version = "v1",
+        Description = "API for MiniMarketplace with support for JWT authorization via Swagger UI (OAuth2 Password flow)."
+    });
 
     var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
     var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-    c.IncludeXmlComments(xmlPath);
+    if (File.Exists(xmlPath))
+        c.IncludeXmlComments(xmlPath);
 
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
-        In = ParameterLocation.Header,
-        Description = "Enter your JWT token in the format: Bearer {token}",
-        Name = "Authorization",
-        Type = SecuritySchemeType.ApiKey,
-        Scheme = "Bearer"
+        Type = SecuritySchemeType.OAuth2,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        Description = "JWT Authorization using OAuth2 Password flow.",
+        Flows = new OpenApiOAuthFlows
+        {
+            Password = new OpenApiOAuthFlow
+            {
+                TokenUrl = new Uri("https://localhost:7027/api/auth/login-form"),
+                Scopes = new Dictionary<string, string>
+                {
+                    { "api", "Access to the MiniMarketplace API" }
+                }
+            }
+        }
     });
 
     c.AddSecurityRequirement(new OpenApiSecurityRequirement
@@ -81,17 +97,34 @@ builder.Services.AddSwaggerGen(c =>
                 Name = "Bearer",
                 In = ParameterLocation.Header
             },
-            new List<string>()
+            new List<string> { "api" }
         }
     });
 });
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAll", policy =>
+    {
+        policy.AllowAnyOrigin()
+              .AllowAnyMethod()
+              .AllowAnyHeader();
+    });
+});
+
 var app = builder.Build();
+app.UseCors("AllowAll");
 
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(c =>
+    {
+        c.SwaggerEndpoint("/swagger/v1/swagger.json", "MiniMarketplace API v1");
+        c.OAuthClientId("swagger-ui");
+        c.OAuthAppName("Swagger UI for MiniMarketplace");
+        c.OAuthUsePkce();
+    });
 }
 
 app.UseHttpsRedirection();

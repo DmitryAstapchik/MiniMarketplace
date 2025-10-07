@@ -44,21 +44,45 @@ public class AuthController(IMediator mediator) : ControllerBase
     }
 
     /// <summary>
-    /// Logs in a user with email and password.
+    /// Logs in a user using JSON body (application/json).
     /// </summary>
     /// <param name="request">The login request containing email and password.</param>
-    /// <response code="200">Returns JWT token and user information.</response>
-    /// <response code="400">Invalid input model.</response>
+    /// <returns>Returns a JWT token and user information if credentials are correct.</returns>
+    /// <response code="200">Login successful. Returns JWT token and user information.</response>
+    /// <response code="400">Invalid input model or missing required fields.</response>
     /// <response code="401">Credentials are incorrect.</response>
     /// <response code="500">Unexpected server error.</response>
-    [HttpPost("login")]
+    [HttpPost("login-json")]
+    [Consumes("application/json")]
     [ProducesResponseType(typeof(LoginResponse), 200)]
     [ProducesResponseType(typeof(ErrorResponse), 400)]
     [ProducesResponseType(typeof(ErrorResponse), 401)]
     [ProducesResponseType(typeof(ErrorResponse), 500)]
-    public async Task<IActionResult> Login([FromBody] LoginRequest request)
+    public async Task<IActionResult> LoginJson([FromBody] LoginJsonRequest request)
     {
         var command = new LoginUserCommand(request.Email, request.Password);
+        var result = await _mediator.Send(command);
+        return result.ToActionResult();
+    }
+
+    /// <summary>
+    /// Logs in a user using form data (application/x-www-form-urlencoded).
+    /// </summary>
+    /// <param name="request">The login request containing email and password.</param>
+    /// <returns>Returns a JWT token and user information if credentials are correct.</returns>
+    /// <response code="200">Login successful. Returns JWT token and user information.</response>
+    /// <response code="400">Invalid input model or missing required fields.</response>
+    /// <response code="401">Credentials are incorrect.</response>
+    /// <response code="500">Unexpected server error.</response>
+    [HttpPost("login-form")]
+    [Consumes("application/x-www-form-urlencoded")]
+    [ProducesResponseType(typeof(LoginResponse), 200)]
+    [ProducesResponseType(typeof(ErrorResponse), 400)]
+    [ProducesResponseType(typeof(ErrorResponse), 401)]
+    [ProducesResponseType(typeof(ErrorResponse), 500)]
+    public async Task<IActionResult> LoginForm([FromForm] LoginFormRequest request)
+    {
+        var command = new LoginUserCommand(request.Username, request.Password);
         var result = await _mediator.Send(command);
         return result.ToActionResult();
     }
