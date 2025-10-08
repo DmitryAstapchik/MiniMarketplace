@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using MiniMarketplace.Api.Endpoints;
+using MiniMarketplace.Api.Services;
 using MiniMarketplace.Application.Common;
 using MiniMarketplace.Domain.Interfaces;
 using MiniMarketplace.Infrastructure.Persistence;
@@ -22,6 +23,7 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 builder.Services.AddScoped<IProductRepository, ProductRepository>();
 builder.Services.AddScoped<IUnitOfWork, UnitOfWork>();
+builder.Services.AddScoped<ISellerResolver, SellerResolver>();
 
 builder.Services.AddControllers();
 

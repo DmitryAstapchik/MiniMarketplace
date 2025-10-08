@@ -1,10 +1,10 @@
-﻿using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using MiniMarketplace.Domain.Interfaces;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
 using MiniMarketplace.Api.DTOs.Products;
-using Microsoft.AspNetCore.Authorization;
+using MiniMarketplace.Api.Mappers;
+using MiniMarketplace.Api.Services;
+using MiniMarketplace.Domain.Interfaces;
 using System.Security.Claims;
-using MiniMarketplace.Domain.Entities;
 
 namespace MiniMarketplace.Api.Endpoints;
 
@@ -21,21 +21,11 @@ public static class ProductEndpoints
             if (products is null || !products.Any())
                 return Results.NotFound("No products found");
 
-            var response = products.Select(p => new ProductResponse
-            (
-                p.Id,
-                p.Name,
-                p.Description,
-                p.Price,
-                p.Stock,
-                p.OnSale,
-                p.Seller.Name
-            ));
-
+            var response = products.Select(ProductMapper.ToResponse);
             return Results.Ok(response);
         })
         .WithName("GetAllProducts")
-        .WithSummary("Returns a list of all products")
+        .WithSummary("Returns a list of all products.")
         .Produces<List<ProductResponse>>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status404NotFound)
         .WithOpenApi();
@@ -47,90 +37,111 @@ public static class ProductEndpoints
             if (product is null)
                 return Results.NotFound($"Product with id {id} not found");
 
-            var response = new ProductResponse(
-                product.Id,
-                product.Name,
-                product.Description,
-                product.Price,
-                product.Stock,
-                product.OnSale,
-                product.Seller.Name
-            );
-
-            return Results.Ok(response);
+            return Results.Ok(ProductMapper.ToResponse(product));
         })
         .WithName("GetProductById")
-        .WithSummary("Returns a product by its Id")
+        .WithSummary("Returns a product by its ID.")
         .Produces<ProductResponse>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status404NotFound)
         .WithOpenApi();
 
         // POST /api/products
         group.MapPost("/",
-             [Authorize(Roles = "Admin,Seller")]
-             async (IUnitOfWork unitOfWork,
-                    ProductRequest request,
-                    ClaimsPrincipal currentUser,
-                    CancellationToken cancellationToken) =>
-             {
-                 var userId = int.Parse(currentUser.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-                 var role = currentUser.FindFirst(ClaimTypes.Role)!.Value;
+        [Authorize(Roles = "Admin,Seller")]
+        async (IUnitOfWork unitOfWork,
+               ISellerResolver sellerResolver,
+               ProductRequest request,
+               ClaimsPrincipal currentUser,
+               CancellationToken cancellationToken) =>
+        {
+            var (result, seller) = await sellerResolver.ResolveAsync(unitOfWork, request, currentUser, cancellationToken);
+            if (result is not OkResult)
+                return result;
 
-                 User? seller;
+            var product = ProductMapper.ToEntity(request, seller!);
+            await unitOfWork.Products.AddAsync(product, cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
 
-                 if (role == "Seller")
-                 {
-                     seller = await unitOfWork.Users.GetByIdAsync(userId, cancellationToken);
-                     if (seller is null)
-                         return Results.BadRequest("Seller not found in database");
-                 }
-                 else if (role == "Admin")
-                 {
-                     if (request.SellerId == 0)
-                         return Results.BadRequest("SellerId is required for Admin and cannot be 0");
+            return Results.Created($"/api/products/{product.Id}", ProductMapper.ToResponse(product));
+        })
+        .WithName("CreateProduct")
+        .WithSummary("Creates a new product.")
+        .WithDescription("Accessible by Admin and Seller roles. Admin must provide SellerId; Seller creates a product under their own account.")
+        .Produces<ProductResponse>(StatusCodes.Status201Created)
+        .Produces(StatusCodes.Status400BadRequest)
+        .Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden)
+        .WithOpenApi();
 
-                     seller = await unitOfWork.Users.GetByIdAsync(request.SellerId, cancellationToken);
-                     if (seller is null || seller.Role != "Seller")
-                         return Results.BadRequest($"Seller with id {request.SellerId} not found or not a Seller");
-                 }
-                 else
-                 {
-                     return Results.Forbid();
-                 }
+        // PUT /api/products/{id}
+        group.MapPut("/{id:int}",
+        [Authorize(Roles = "Admin,Seller")]
+        async (int id,
+               IUnitOfWork unitOfWork,
+               ISellerResolver sellerResolver,
+               ProductRequest request,
+               ClaimsPrincipal currentUser,
+               CancellationToken cancellationToken) =>
+        {
+            var product = await unitOfWork.Products.GetByIdAsync(id, cancellationToken);
+            if (product is null)
+                return Results.NotFound($"Product with id {id} not found");
 
-                 var product = new Product
-                 {
-                     Name = request.Name,
-                     Description = request.Description,
-                     Price = request.Price,
-                     Stock = request.Stock,
-                     OnSale = request.OnSale,
-                     SellerId = seller.Id,
-                     Seller = seller
-                 };
+            var (result, seller) = await sellerResolver.ResolveAsync(unitOfWork, request, currentUser, cancellationToken);
+            if (result is not OkResult)
+                return result;
 
-                 await unitOfWork.Products.AddAsync(product, cancellationToken);
-                 await unitOfWork.SaveChangesAsync(cancellationToken);
+            var role = currentUser.FindFirst(ClaimTypes.Role)!.Value;
+            var userId = int.Parse(currentUser.FindFirst(ClaimTypes.NameIdentifier)!.Value);
 
-                 var response = new ProductResponse(
-                     product.Id,
-                     product.Name,
-                     product.Description,
-                     product.Price,
-                     product.Stock,
-                     product.OnSale,
-                     seller.Name
-                 );
+            if (role == "Seller" && product.SellerId != userId)
+                return Results.Forbid();
 
-                 return Results.Created($"/api/products/{product.Id}", response);
-             })
-             .WithName("CreateProduct")
-             .WithSummary("Creates a new product")
-             .WithDescription("Accessible by Admin and Seller roles. Admin must provide SellerId; Seller creates a product under their own account.")
-             .Produces<ProductResponse>(StatusCodes.Status201Created)
-             .Produces(StatusCodes.Status400BadRequest)
-             .Produces(StatusCodes.Status401Unauthorized)
-             .Produces(StatusCodes.Status403Forbidden)
-             .WithOpenApi();
+            ProductMapper.UpdateEntity(product, request, seller!);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return Results.Ok(ProductMapper.ToResponse(product));
+        })
+        .WithName("UpdateProduct")
+        .WithSummary("Updates an existing product.")
+        .WithDescription("Accessible by Admin and Seller roles. Admin can modify SellerId; Seller can update only their own products.")
+        .Produces<ProductResponse>(StatusCodes.Status200OK)
+        .Produces(StatusCodes.Status400BadRequest)
+        .Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden)
+        .Produces(StatusCodes.Status404NotFound)
+        .WithOpenApi();
+
+        // DELETE /api/products/{id}
+        group.MapDelete("/{id:int}",
+        [Authorize(Roles = "Admin,Seller")]
+        async (int id,
+               IUnitOfWork unitOfWork,
+               ClaimsPrincipal currentUser,
+               CancellationToken cancellationToken) =>
+        {
+            var userId = int.Parse(currentUser.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+            var role = currentUser.FindFirst(ClaimTypes.Role)!.Value;
+
+            var product = await unitOfWork.Products.GetByIdAsync(id, cancellationToken);
+            if (product is null)
+                return Results.NotFound($"Product with id {id} not found");
+
+            if (role == "Seller" && product.SellerId != userId)
+                return Results.Forbid();
+
+            await unitOfWork.Products.DeleteAsync(product, cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return Results.NoContent();
+        })
+        .WithName("DeleteProduct")
+        .WithSummary("Deletes a product by its ID.")
+        .WithDescription("Accessible by Admin and Seller roles. Seller can only delete their own products.")
+        .Produces(StatusCodes.Status204NoContent)
+        .Produces(StatusCodes.Status401Unauthorized)
+        .Produces(StatusCodes.Status403Forbidden)
+        .Produces(StatusCodes.Status404NotFound)
+        .WithOpenApi();
     }
 }
