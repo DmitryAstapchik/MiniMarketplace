@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -9,7 +10,6 @@ using MiniMarketplace.Application.Auth.Commands;
 using MiniMarketplace.Application.Auth.DTOs;
 using MiniMarketplace.Application.Auth.Queries;
 using MiniMarketplace.Domain.Constants;
-using System.Security.Claims;
 
 namespace MiniMarketplace.Api.Controllers;
 

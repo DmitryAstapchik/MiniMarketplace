@@ -1,7 +1,7 @@
-﻿using MiniMarketplace.Api.DTOs.Products;
+﻿using System.Security.Claims;
+using MiniMarketplace.Api.DTOs.Products;
 using MiniMarketplace.Domain.Entities;
 using MiniMarketplace.Domain.Interfaces;
-using System.Security.Claims;
 
 namespace MiniMarketplace.Api.Services;
 
