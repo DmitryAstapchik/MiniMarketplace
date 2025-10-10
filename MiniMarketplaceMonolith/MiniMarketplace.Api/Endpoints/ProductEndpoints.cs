@@ -1,6 +1,6 @@
 ﻿using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Http.HttpResults;
 using MiniMarketplace.Api.DTOs.Products;
 using MiniMarketplace.Api.Mappers;
 using MiniMarketplace.Api.Services;
@@ -52,15 +52,18 @@ public static class ProductEndpoints
                ISellerResolver sellerResolver,
                ProductRequest request,
                ClaimsPrincipal currentUser,
+               IProductCacheService cacheService,
                CancellationToken cancellationToken) =>
         {
             var (result, seller) = await sellerResolver.ResolveAsync(unitOfWork, request, currentUser, cancellationToken);
-            if (result is not OkResult)
+            if (result is not Ok)
                 return result;
 
             var product = ProductMapper.ToEntity(request, seller!);
             await unitOfWork.Products.AddAsync(product, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            await cacheService.InvalidateOnSaleCacheAsync(cancellationToken);
 
             return Results.Created($"/api/products/{product.Id}", ProductMapper.ToResponse(product));
         })
@@ -81,6 +84,7 @@ public static class ProductEndpoints
                ISellerResolver sellerResolver,
                ProductRequest request,
                ClaimsPrincipal currentUser,
+               IProductCacheService cacheService,
                CancellationToken cancellationToken) =>
         {
             var product = await unitOfWork.Products.GetByIdAsync(id, cancellationToken);
@@ -88,7 +92,7 @@ public static class ProductEndpoints
                 return Results.NotFound($"Product with id {id} not found");
 
             var (result, seller) = await sellerResolver.ResolveAsync(unitOfWork, request, currentUser, cancellationToken);
-            if (result is not OkResult)
+            if (result is not Ok)
                 return result;
 
             var role = currentUser.FindFirst(ClaimTypes.Role)!.Value;
@@ -99,6 +103,8 @@ public static class ProductEndpoints
 
             ProductMapper.UpdateEntity(product, request, seller!);
             await unitOfWork.SaveChangesAsync(cancellationToken);
+
+            await cacheService.InvalidateOnSaleCacheAsync(cancellationToken);
 
             return Results.Ok(ProductMapper.ToResponse(product));
         })
@@ -118,6 +124,7 @@ public static class ProductEndpoints
         async (int id,
                IUnitOfWork unitOfWork,
                ClaimsPrincipal currentUser,
+               IProductCacheService cacheService,
                CancellationToken cancellationToken) =>
         {
             var userId = int.Parse(currentUser.FindFirst(ClaimTypes.NameIdentifier)!.Value);
@@ -133,6 +140,8 @@ public static class ProductEndpoints
             await unitOfWork.Products.DeleteAsync(product, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
+            await cacheService.InvalidateOnSaleCacheAsync(cancellationToken);
+
             return Results.NoContent();
         })
         .WithName("DeleteProduct")
@@ -141,6 +150,26 @@ public static class ProductEndpoints
         .Produces(StatusCodes.Status204NoContent)
         .Produces(StatusCodes.Status401Unauthorized)
         .Produces(StatusCodes.Status403Forbidden)
+        .Produces(StatusCodes.Status404NotFound)
+        .WithOpenApi();
+
+        group.MapGet("/on-sale", async (IUnitOfWork unitOfWork, IProductCacheService cacheService, CancellationToken cancellationToken) =>
+        {
+            var cached = await cacheService.GetOnSaleProductsAsync(cancellationToken);
+            if (cached is not null) return Results.Ok(cached);
+
+            var onSaleProducts = await unitOfWork.Products.GetOnSaleProductsAsync(cancellationToken);
+            if (onSaleProducts == null || !onSaleProducts.Any())
+                return Results.NotFound("No products on sale");
+
+            var responseProducts = onSaleProducts.Select(ProductMapper.ToResponse).ToList();
+            await cacheService.SetOnSaleProductsAsync(responseProducts, cancellationToken);
+
+            return Results.Ok(responseProducts);
+        })
+        .WithName("GetProductsOnSale")
+        .WithSummary("Returns products on sale (OnSale = true), cached in Redis")
+        .Produces<List<ProductResponse>>(StatusCodes.Status200OK)
         .Produces(StatusCodes.Status404NotFound)
         .WithOpenApi();
     }

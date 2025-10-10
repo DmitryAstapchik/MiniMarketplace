@@ -1,0 +1,39 @@
+﻿using Microsoft.Extensions.Caching.Distributed;
+using System.Text.Json;
+using MiniMarketplace.Api.DTOs.Products;
+
+namespace MiniMarketplace.Api.Services;
+
+public class ProductCacheService : IProductCacheService
+{
+    private readonly IDistributedCache _cache;
+    private const string OnSaleKey = "products_on_sale";
+
+    public ProductCacheService(IDistributedCache cache)
+    {
+        _cache = cache;
+    }
+
+    public async Task<List<ProductResponse>?> GetOnSaleProductsAsync(CancellationToken cancellationToken)
+    {
+        var cachedData = await _cache.GetStringAsync(OnSaleKey, cancellationToken);
+        if (string.IsNullOrEmpty(cachedData)) return null;
+
+        return JsonSerializer.Deserialize<List<ProductResponse>>(cachedData);
+    }
+
+    public async Task SetOnSaleProductsAsync(List<ProductResponse> products, CancellationToken cancellationToken)
+    {
+        var options = new DistributedCacheEntryOptions
+        {
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5)
+        };
+        var serialized = JsonSerializer.Serialize(products);
+        await _cache.SetStringAsync(OnSaleKey, serialized, options, cancellationToken);
+    }
+
+    public async Task InvalidateOnSaleCacheAsync(CancellationToken cancellationToken)
+    {
+        await _cache.RemoveAsync(OnSaleKey, cancellationToken);
+    }
+}

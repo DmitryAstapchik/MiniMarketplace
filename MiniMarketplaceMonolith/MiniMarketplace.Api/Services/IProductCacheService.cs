@@ -1,0 +1,10 @@
+﻿using MiniMarketplace.Api.DTOs.Products;
+
+namespace MiniMarketplace.Api.Services;
+
+public interface IProductCacheService
+{
+    Task<List<ProductResponse>?> GetOnSaleProductsAsync(CancellationToken cancellationToken);
+    Task SetOnSaleProductsAsync(List<ProductResponse> products, CancellationToken cancellationToken);
+    Task InvalidateOnSaleCacheAsync(CancellationToken cancellationToken);
+}
