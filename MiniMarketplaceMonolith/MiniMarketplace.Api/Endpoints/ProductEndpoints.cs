@@ -1,10 +1,10 @@
-﻿using System.Security.Claims;
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using MiniMarketplace.Api.DTOs.Products;
 using MiniMarketplace.Api.Mappers;
 using MiniMarketplace.Api.Services;
 using MiniMarketplace.Domain.Interfaces;
+using System.Security.Claims;
 
 namespace MiniMarketplace.Api.Endpoints;
 
