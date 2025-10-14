@@ -28,7 +28,7 @@ public class RegisterUserHandler(IUnitOfWork unitOfWork) : IRequestHandler<Regis
             Email = request.Email,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
             Name = request.Name,
-            Role = UserRole.Customer.ToString()
+            Role = UserRole.Customer
         };
 
         await _unitOfWork.Users.AddAsync(user, cancellationToken);

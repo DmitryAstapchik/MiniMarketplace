@@ -87,7 +87,7 @@ namespace MiniMarketplace.Migrations.Migrations
                         .IsRequired()
                         .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
-                        .HasColumnType("character varying(20)")
+                        .HasColumnType("varchar(20)")
                         .HasDefaultValue("Customer");
 
                     b.HasKey("Id");

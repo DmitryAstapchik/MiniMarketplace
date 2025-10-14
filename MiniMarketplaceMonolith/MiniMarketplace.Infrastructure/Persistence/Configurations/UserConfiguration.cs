@@ -28,6 +28,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
         builder.Property(u => u.Role)
                .IsRequired()
                .HasMaxLength(20)
-               .HasDefaultValue(UserRole.Customer.ToString());
+               .HasDefaultValue(UserRole.Customer)
+               .HasConversion<string>();
     }
 }

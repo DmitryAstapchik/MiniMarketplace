@@ -1,5 +1,6 @@
 ﻿using MiniMarketplace.Api.DTOs.Products;
 using MiniMarketplace.Domain.Entities;
+using MiniMarketplace.Domain.Enums;
 using MiniMarketplace.Domain.Interfaces;
 using System.Security.Claims;
 
@@ -23,9 +24,9 @@ public class SellerResolver : ISellerResolver
         CancellationToken cancellationToken)
     {
         var userId = int.Parse(user.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-        var role = user.FindFirst(ClaimTypes.Role)!.Value;
+        var role = Enum.Parse<UserRole>(user.FindFirst(ClaimTypes.Role)!.Value);
 
-        if (role == "Seller")
+        if (role == UserRole.Seller)
         {
             var seller = await unitOfWork.Users.GetByIdAsync(userId, cancellationToken);
             if (seller is null)
@@ -34,13 +35,13 @@ public class SellerResolver : ISellerResolver
             return (Results.Ok(), seller);
         }
 
-        if (role == "Admin")
+        if (role == UserRole.Admin)
         {
             if (request.SellerId == 0)
                 return (Results.BadRequest("SellerId is required for Admin and cannot be 0"), null);
 
             var seller = await unitOfWork.Users.GetByIdAsync(request.SellerId, cancellationToken);
-            if (seller is null || seller.Role != "Seller")
+            if (seller is null || seller.Role != UserRole.Seller)
                 return (Results.BadRequest($"Seller with id {request.SellerId} not found or not a Seller"), null);
 
             return (Results.Ok(), seller);

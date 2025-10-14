@@ -2,17 +2,27 @@
 using MiniMarketplace.Domain.Enums;
 using MiniMarketplace.Domain.Interfaces;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace MiniMarketplace.Infrastructure.Persistence;
 
 public static class DbSeeder
 {
+    private static readonly JsonSerializerOptions options = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        Converters =
+        {
+            new JsonStringEnumConverter()
+        }
+    };
+
     public static async Task SeedUsersAsync(IUnitOfWork unitOfWork, string seedFilePath)
     {
         if ((await unitOfWork.Users.FindAsync(u => true)).Any()) return;
 
         var json = await File.ReadAllTextAsync(seedFilePath);
-        var usersData = JsonSerializer.Deserialize<List<UserSeed>>(json);
+        var usersData = JsonSerializer.Deserialize<List<UserSeed>>(json, options);
 
         if (usersData == null || usersData.Count == 0) return;
 
@@ -74,7 +84,7 @@ public class UserSeed
     public required string Email { get; set; }
     public required string Password { get; set; }
     public required string Name { get; set; }
-    public string Role { get; set; } = UserRole.Customer.ToString();
+    public UserRole Role { get; set; } = UserRole.Customer;
 }
 
 public class ProductSeed
