@@ -27,6 +27,8 @@ using var host = Host.CreateDefaultBuilder(args)
 
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IProductRepository, ProductRepository>();
+        services.AddScoped<IOrderRepository, OrderRepository>();
+        services.AddScoped<IOrderItemRepository, OrderItemRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
     })
     .Build();
@@ -43,5 +45,9 @@ await DbSeeder.SeedUsersAsync(unitOfWork, usersFilePath);
 
 var productsFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "products.json");
 await DbSeeder.SeedProductsAsync(unitOfWork, productsFilePath);
+
+var ordersFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "orders.json");
+var orderItemsFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "orderItems.json");
+await DbSeeder.SeedOrdersAsync(unitOfWork, ordersFilePath, orderItemsFilePath);
 
 Console.WriteLine("Database migration and seeding completed.");

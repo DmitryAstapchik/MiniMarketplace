@@ -1,9 +1,10 @@
-﻿namespace MiniMarketplace.Domain.Interfaces
+﻿namespace MiniMarketplace.Domain.Interfaces;
+
+public interface IUnitOfWork : IDisposable
 {
-    public interface IUnitOfWork : IDisposable
-    {
-        IProductRepository Products { get; }
-        IUserRepository Users { get; }
-        Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
-    }
+    IProductRepository Products { get; }
+    IUserRepository Users { get; }
+    IOrderRepository Orders { get; }
+    IOrderItemRepository OrderItems { get; }
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

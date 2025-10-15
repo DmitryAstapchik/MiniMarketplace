@@ -2,47 +2,46 @@
 
 #nullable disable
 
-namespace MiniMarketplace.Migrations.Migrations
+namespace MiniMarketplace.Migrations.Migrations;
+
+/// <inheritdoc />
+public partial class UpdateUserAndProductModels : Migration
 {
     /// <inheritdoc />
-    public partial class UpdateUserAndProductModels : Migration
+    protected override void Up(MigrationBuilder migrationBuilder)
     {
-        /// <inheritdoc />
-        protected override void Up(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.AddColumn<string>(
-                name: "Name",
-                table: "Users",
-                type: "character varying(100)",
-                maxLength: 100,
-                nullable: false,
-                defaultValue: "");
+        migrationBuilder.AddColumn<string>(
+            name: "Name",
+            table: "Users",
+            type: "character varying(100)",
+            maxLength: 100,
+            nullable: false,
+            defaultValue: "");
 
-            migrationBuilder.AlterColumn<bool>(
-                name: "OnSale",
-                table: "Products",
-                type: "boolean",
-                nullable: false,
-                defaultValue: false,
-                oldClrType: typeof(bool),
-                oldType: "boolean");
-        }
+        migrationBuilder.AlterColumn<bool>(
+            name: "OnSale",
+            table: "Products",
+            type: "boolean",
+            nullable: false,
+            defaultValue: false,
+            oldClrType: typeof(bool),
+            oldType: "boolean");
+    }
 
-        /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.DropColumn(
-                name: "Name",
-                table: "Users");
+    /// <inheritdoc />
+    protected override void Down(MigrationBuilder migrationBuilder)
+    {
+        migrationBuilder.DropColumn(
+            name: "Name",
+            table: "Users");
 
-            migrationBuilder.AlterColumn<bool>(
-                name: "OnSale",
-                table: "Products",
-                type: "boolean",
-                nullable: false,
-                oldClrType: typeof(bool),
-                oldType: "boolean",
-                oldDefaultValue: false);
-        }
+        migrationBuilder.AlterColumn<bool>(
+            name: "OnSale",
+            table: "Products",
+            type: "boolean",
+            nullable: false,
+            oldClrType: typeof(bool),
+            oldType: "boolean",
+            oldDefaultValue: false);
     }
 }

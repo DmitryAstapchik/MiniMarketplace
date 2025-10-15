@@ -1,8 +1,7 @@
-﻿namespace MiniMarketplace.Api.DTOs.Common
+﻿namespace MiniMarketplace.Api.DTOs.Common;
+
+public class ErrorResponse
 {
-    public class ErrorResponse
-    {
-        public string? Message { get; set; }
-        public List<string>? Errors { get; set; }
-    }
+    public string? Message { get; set; }
+    public List<string>? Errors { get; set; }
 }

@@ -42,6 +42,8 @@ docker-compose.override.yml
 # =========================
 /MiniMarketplaceMonolith/MiniMarketplace.Migrations/Seeds/users.json
 /MiniMarketplaceMonolith/MiniMarketplace.Migrations/Seeds/products.json
+/MiniMarketplaceMonolith/MiniMarketplace.Migrations/Seeds/orders.json
+/MiniMarketplaceMonolith/MiniMarketplace.Migrations/Seeds/orderItems.json
 
 # =========================
 # Logs
