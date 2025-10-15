@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using MiniMarketplace.Domain.Interfaces;
 using MiniMarketplace.Infrastructure.Persistence;
+using MiniMarketplace.Infrastructure.Persistence.Seeders;
 using MiniMarketplace.Infrastructure.Repositories;
 
 var webApiPath = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "MiniMarketplace.Api");
@@ -41,13 +42,13 @@ await dbContext.Database.MigrateAsync();
 var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
 var usersFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "users.json");
-await DbSeeder.SeedUsersAsync(unitOfWork, usersFilePath);
+await UserSeeder.SeedAsync(unitOfWork, usersFilePath);
 
 var productsFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "products.json");
-await DbSeeder.SeedProductsAsync(unitOfWork, productsFilePath);
+await ProductSeeder.SeedAsync(unitOfWork, productsFilePath);
 
 var ordersFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "orders.json");
 var orderItemsFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "orderItems.json");
-await DbSeeder.SeedOrdersAsync(unitOfWork, ordersFilePath, orderItemsFilePath);
+await OrderSeeder.SeedAsync(unitOfWork, ordersFilePath, orderItemsFilePath);
 
 Console.WriteLine("Database migration and seeding completed.");
