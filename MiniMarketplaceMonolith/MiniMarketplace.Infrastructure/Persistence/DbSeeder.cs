@@ -28,6 +28,7 @@ public static class DbSeeder
 
         var users = usersData.Select(u => new User
         {
+            Id = u.Id,
             Email = u.Email,
             PasswordHash = BCrypt.Net.BCrypt.HashPassword(u.Password),
             Name = u.Name,
@@ -53,15 +54,16 @@ public static class DbSeeder
 
         foreach (var p in productsSeed)
         {
-            var seller = await unitOfWork.Users.GetByEmailAsync(p.SellerEmail);
-            if (seller is null)
+            var seller = await unitOfWork.Users.GetByIdAsync(p.SellerId);
+            if (seller is null || seller.Role != UserRole.Seller)
             {
-                Console.WriteLine($"Seller with email {p.SellerEmail} not found. Skipping product {p.Name}.");
+                Console.WriteLine($"Seller with id {p.SellerId} not found or not a seller. Skipping product {p.Name}.");
                 continue;
             }
 
             var product = new Product
             {
+                Id = p.Id,
                 Name = p.Name,
                 Description = p.Description,
                 Price = p.Price,
@@ -80,6 +82,7 @@ public static class DbSeeder
 
 public class UserSeed
 {
+    public int Id { get; set; }
     public required string Email { get; set; }
     public required string Password { get; set; }
     public required string Name { get; set; }
@@ -88,10 +91,11 @@ public class UserSeed
 
 public class ProductSeed
 {
+    public int Id { get; set; }
     public required string Name { get; set; }
     public required string Description { get; set; }
     public decimal Price { get; set; }
     public int Stock { get; set; }
-    public required string SellerEmail { get; set; }
+    public int SellerId { get; set; }
     public bool OnSale { get; set; }
 }
