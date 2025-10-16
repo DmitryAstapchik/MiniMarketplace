@@ -42,13 +42,20 @@ await dbContext.Database.MigrateAsync();
 var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
 var usersFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "users.json");
-await UserSeeder.SeedAsync(unitOfWork, usersFilePath);
-
 var productsFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "products.json");
-await ProductSeeder.SeedAsync(unitOfWork, productsFilePath);
-
 var ordersFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "orders.json");
 var orderItemsFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "orderItems.json");
-await OrderSeeder.SeedAsync(unitOfWork, ordersFilePath, orderItemsFilePath);
 
-Console.WriteLine("Database migration and seeding completed.");
+await unitOfWork.ExecuteInTransactionAsync(async () =>
+{
+    if (!(await unitOfWork.Users.FindAsync(u => true)).Any())
+        await UserSeeder.SeedAsync(unitOfWork, usersFilePath);
+
+    if (!(await unitOfWork.Products.FindAsync(p => true)).Any())
+        await ProductSeeder.SeedAsync(unitOfWork, productsFilePath);
+
+    if (!(await unitOfWork.Orders.FindAsync(o => true)).Any())
+        await OrderSeeder.SeedAsync(unitOfWork, ordersFilePath, orderItemsFilePath);
+});
+
+Console.WriteLine("Database migrations and seedings completed.");

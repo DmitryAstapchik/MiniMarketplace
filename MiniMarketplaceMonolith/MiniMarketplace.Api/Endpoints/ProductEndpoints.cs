@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using MiniMarketplace.Api.DTOs.Products;
 using MiniMarketplace.Api.Mappers;
 using MiniMarketplace.Api.Services;
+using MiniMarketplace.Domain.Enums;
 using MiniMarketplace.Domain.Interfaces;
 using System.Security.Claims;
 
@@ -95,10 +96,16 @@ public static class ProductEndpoints
             if (result is not Ok)
                 return result;
 
-            var role = currentUser.FindFirst(ClaimTypes.Role)!.Value;
-            var userId = int.Parse(currentUser.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+            var roleClaim = currentUser.FindFirst(ClaimTypes.Role)?.Value;
+            var userIdClaim = currentUser.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-            if (role == "Seller" && product.SellerId != userId)
+            if (!int.TryParse(userIdClaim, out var userId))
+                return Results.Unauthorized();
+
+            if (!Enum.TryParse<UserRole>(roleClaim, out var role))
+                return Results.Unauthorized();
+
+            if (role == UserRole.Seller && product.SellerId != userId)
                 return Results.Forbid();
 
             ProductMapper.UpdateEntity(product, request, seller!);
@@ -127,14 +134,20 @@ public static class ProductEndpoints
                IProductCacheService cacheService,
                CancellationToken cancellationToken) =>
         {
-            var userId = int.Parse(currentUser.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-            var role = currentUser.FindFirst(ClaimTypes.Role)!.Value;
+            var roleClaim = currentUser.FindFirst(ClaimTypes.Role)?.Value;
+            var userIdClaim = currentUser.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (!int.TryParse(userIdClaim, out var userId))
+                return Results.Unauthorized();
+
+            if (!Enum.TryParse<UserRole>(roleClaim, out var role))
+                return Results.Unauthorized();
 
             var product = await unitOfWork.Products.GetByIdAsync(id, cancellationToken);
             if (product is null)
                 return Results.NotFound($"Product with id {id} not found");
 
-            if (role == "Seller" && product.SellerId != userId)
+            if (role == UserRole.Seller && product.SellerId != userId)
                 return Results.Forbid();
 
             await unitOfWork.Products.DeleteAsync(product, cancellationToken);
