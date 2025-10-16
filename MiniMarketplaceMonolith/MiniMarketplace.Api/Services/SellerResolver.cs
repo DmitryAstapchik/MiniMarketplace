@@ -23,8 +23,12 @@ public class SellerResolver : ISellerResolver
         ClaimsPrincipal user,
         CancellationToken cancellationToken)
     {
-        var userId = int.Parse(user.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-        var role = Enum.Parse<UserRole>(user.FindFirst(ClaimTypes.Role)!.Value);
+        var userIdClaim = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        var roleClaim = user.FindFirst(ClaimTypes.Role)?.Value;
+        if (string.IsNullOrWhiteSpace(userIdClaim) || !int.TryParse(userIdClaim, out var userId))
+            return (Results.Unauthorized(), null);
+        if (string.IsNullOrWhiteSpace(roleClaim) || !Enum.TryParse<UserRole>(roleClaim, true, out var role))
+            return (Results.Unauthorized(), null);
 
         if (role == UserRole.Seller)
         {

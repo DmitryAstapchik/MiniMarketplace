@@ -19,7 +19,15 @@ public class ProductCacheService : IProductCacheService
         var cachedData = await _cache.GetStringAsync(OnSaleKey, cancellationToken);
         if (string.IsNullOrEmpty(cachedData)) return null;
 
-        return JsonSerializer.Deserialize<List<ProductResponse>>(cachedData);
+        try
+        {
+            return JsonSerializer.Deserialize<List<ProductResponse>>(cachedData);
+        }
+        catch
+        {
+            await _cache.RemoveAsync(OnSaleKey, cancellationToken);
+            return null;
+        }
     }
 
     public async Task SetOnSaleProductsAsync(List<ProductResponse> products, CancellationToken cancellationToken)

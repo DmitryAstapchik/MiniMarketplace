@@ -9,7 +9,12 @@ public static class CommandResultExtensions
 {
     public static IActionResult ToActionResult<T>(this CommandResult<T> result)
     {
-        if (result.Success) return new OkObjectResult(result.Value);
+        if (result.Success)
+        {
+            if (result.Value is null)
+                return new NoContentResult();
+            return new OkObjectResult(result.Value);
+        }
 
         return result.ErrorType switch
         {

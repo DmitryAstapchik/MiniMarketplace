@@ -102,7 +102,7 @@ public static class ProductEndpoints
             if (!int.TryParse(userIdClaim, out var userId))
                 return Results.Unauthorized();
 
-            if (!Enum.TryParse<UserRole>(roleClaim, out var role))
+            if (!Enum.TryParse<UserRole>(roleClaim, true, out var role))
                 return Results.Unauthorized();
 
             if (role == UserRole.Seller && product.SellerId != userId)
@@ -140,7 +140,7 @@ public static class ProductEndpoints
             if (!int.TryParse(userIdClaim, out var userId))
                 return Results.Unauthorized();
 
-            if (!Enum.TryParse<UserRole>(roleClaim, out var role))
+            if (!Enum.TryParse<UserRole>(roleClaim, true, out var role))
                 return Results.Unauthorized();
 
             var product = await unitOfWork.Products.GetByIdAsync(id, cancellationToken);
