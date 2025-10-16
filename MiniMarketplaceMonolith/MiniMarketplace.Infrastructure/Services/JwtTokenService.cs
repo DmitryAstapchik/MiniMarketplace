@@ -14,7 +14,11 @@ public class JwtTokenService(IConfiguration configuration) : IJwtTokenService
 
     public string GenerateToken(User user)
     {
-        var key = Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!);
+        var keyString = _configuration["Jwt:Key"];
+        if (string.IsNullOrEmpty(keyString) || keyString.Length < 32)
+            throw new InvalidOperationException("JWT key is missing or too short. Configure a secure key.");
+
+        var key = Encoding.UTF8.GetBytes(keyString);
 
         var claims = new[]
         {
@@ -24,11 +28,13 @@ public class JwtTokenService(IConfiguration configuration) : IJwtTokenService
             new Claim(ClaimTypes.Role, user.Role.ToString())
         };
 
+        var tokenLifetimeHours = int.TryParse(_configuration["Jwt:TokenLifetimeHours"], out var hours) ? hours : 2;
+
         var token = new JwtSecurityToken(
             issuer: _configuration["Jwt:Issuer"],
             audience: _configuration["Jwt:Audience"],
             claims: claims,
-            expires: DateTime.UtcNow.AddHours(2),
+            expires: DateTime.UtcNow.AddHours(tokenLifetimeHours),
             signingCredentials: new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256)
         );
 

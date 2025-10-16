@@ -14,9 +14,13 @@ public class ProductCacheService : IProductCacheService
         _cache = cache;
     }
 
-    public async Task<List<ProductResponse>?> GetOnSaleProductsAsync(CancellationToken cancellationToken)
+    public async Task<List<ProductResponse>?> GetOnSaleProductsAsync(CancellationToken cancellationToken, string? tenantId = null)
     {
-        var cachedData = await _cache.GetStringAsync(OnSaleKey, cancellationToken);
+        var cacheKey = string.IsNullOrWhiteSpace(tenantId)
+            ? OnSaleKey
+            : $"{tenantId}:{OnSaleKey}";
+
+        var cachedData = await _cache.GetStringAsync(cacheKey, cancellationToken);
         if (string.IsNullOrEmpty(cachedData)) return null;
 
         try
@@ -30,14 +34,20 @@ public class ProductCacheService : IProductCacheService
         }
     }
 
-    public async Task SetOnSaleProductsAsync(List<ProductResponse> products, CancellationToken cancellationToken)
+    public async Task SetOnSaleProductsAsync(List<ProductResponse> products, CancellationToken cancellationToken, string? tenantId = null)
     {
+        var cacheKey = string.IsNullOrWhiteSpace(tenantId)
+            ? OnSaleKey
+            : $"{tenantId}:{OnSaleKey}";
+
         var options = new DistributedCacheEntryOptions
         {
             AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5)
         };
+
         var serialized = JsonSerializer.Serialize(products);
-        await _cache.SetStringAsync(OnSaleKey, serialized, options, cancellationToken);
+
+        await _cache.SetStringAsync(cacheKey, serialized, options, cancellationToken);
     }
 
     public async Task InvalidateOnSaleCacheAsync(CancellationToken cancellationToken)

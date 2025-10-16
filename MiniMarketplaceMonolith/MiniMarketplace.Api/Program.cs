@@ -81,6 +81,11 @@ builder.Services.AddSwaggerGen(c =>
     if (File.Exists(xmlPath))
         c.IncludeXmlComments(xmlPath);
 
+    var tokenUrl = builder.Configuration["Swagger:TokenUrl"];
+    if (string.IsNullOrEmpty(tokenUrl))
+    {
+        throw new InvalidOperationException("Swagger TokenUrl is not configured. Set it in appsettings or environment variables.");
+    }
     c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
     {
         Type = SecuritySchemeType.OAuth2,
@@ -91,7 +96,7 @@ builder.Services.AddSwaggerGen(c =>
         {
             Password = new OpenApiOAuthFlow
             {
-                TokenUrl = new Uri("https://localhost:7027/api/auth/login-form"),
+                TokenUrl = new Uri(tokenUrl),
                 Scopes = new Dictionary<string, string>
                 {
                     { "api", "Access to the MiniMarketplace API" }
@@ -135,7 +140,7 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI(c =>
     {
         c.SwaggerEndpoint("/swagger/v1/swagger.json", "MiniMarketplace API v1");
-        c.OAuthClientId("swagger-ui");
+        c.OAuthClientId(builder.Configuration["Swagger:ClientId"] ?? "swagger-ui");
         c.OAuthAppName("Swagger UI for MiniMarketplace");
         c.OAuthUsePkce();
     });
