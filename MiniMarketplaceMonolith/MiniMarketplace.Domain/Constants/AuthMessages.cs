@@ -16,5 +16,6 @@ public static class AuthMessages
     public const string ValidationFailed = "Validation failed.";
     public const string ConflictOccurred = "Conflict occurred";
     public const string Unauthorized = "Unauthorized";
+    public const string NotFound = "Resource not found";
     public const string InternalServerError = "Internal server error";
 }

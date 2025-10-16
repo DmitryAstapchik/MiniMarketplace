@@ -32,6 +32,7 @@ public class RegisterUserHandler(IUnitOfWork unitOfWork) : IRequestHandler<Regis
         };
 
         await _unitOfWork.Users.AddAsync(user, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
 
         return CommandResult<object>.Ok(AuthMessages.RegistrationSuccess);
     }

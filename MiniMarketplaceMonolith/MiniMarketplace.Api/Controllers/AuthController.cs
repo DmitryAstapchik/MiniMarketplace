@@ -82,7 +82,8 @@ public class AuthController(IMediator mediator) : ControllerBase
     [ProducesResponseType(typeof(ErrorResponse), 500)]
     public async Task<IActionResult> LoginForm([FromForm] LoginFormRequest request)
     {
-        var command = new LoginUserCommand(request.Username, request.Password);
+        var email = request.Username;
+        var command = new LoginUserCommand(email, request.Password);
         var result = await _mediator.Send(command);
         return result.ToActionResult();
     }

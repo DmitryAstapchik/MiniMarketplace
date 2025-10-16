@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using MiniMarketplace.Api.DTOs.Common;
 using MiniMarketplace.Application.Common;
 using MiniMarketplace.Domain.Constants;
 
@@ -18,10 +19,10 @@ public class ValidateModelAttribute : ActionFilterAttribute
 
             var result = CommandResult<object>.Fail(errors, ErrorType.Validation);
 
-            context.Result = new BadRequestObjectResult(new
+            context.Result = new BadRequestObjectResult(new ErrorResponse
             {
                 Message = AuthMessages.ValidationFailed,
-                result.Errors
+                Errors = result.Errors
             });
         }
     }

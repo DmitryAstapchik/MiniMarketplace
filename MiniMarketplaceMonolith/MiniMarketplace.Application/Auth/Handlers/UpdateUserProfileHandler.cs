@@ -16,7 +16,7 @@ public class UpdateUserProfileHandler(IUnitOfWork unitOfWork, IJwtTokenService j
     {
         var user = await _unitOfWork.Users.GetByIdAsync(request.UserId, cancellationToken);
         if (user == null)
-            return CommandResult<LoginResponse>.Fail([AuthMessages.UserNotFound], ErrorType.Unauthorized);
+            return CommandResult<LoginResponse>.Fail([AuthMessages.UserNotFound], ErrorType.NotFound);
 
         if (!string.IsNullOrEmpty(request.Email))
         {
@@ -38,6 +38,8 @@ public class UpdateUserProfileHandler(IUnitOfWork unitOfWork, IJwtTokenService j
         }
 
         await _unitOfWork.Users.UpdateAsync(user, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+
         var token = _jwtTokenService.GenerateToken(user);
         var response = new LoginResponse(token, user.Email, user.Role, user.Name);
         return CommandResult<LoginResponse>.Ok(response);
