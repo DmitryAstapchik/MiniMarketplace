@@ -4,7 +4,6 @@ using MiniMarketplace.Application.Common;
 using MiniMarketplace.Domain.Entities;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using System.Text;
 
 namespace MiniMarketplace.Infrastructure.Services;
 
@@ -16,9 +15,10 @@ public class JwtTokenService(IConfiguration configuration) : IJwtTokenService
     {
         var keyString = _configuration["Jwt:Key"];
         if (string.IsNullOrEmpty(keyString) || keyString.Length < 32)
-            throw new InvalidOperationException("JWT key is missing or too short. Configure a secure key.");
+            throw new InvalidOperationException("JWT key is missing or too short. Configure a secure, long random key.");
 
-        var key = Encoding.UTF8.GetBytes(keyString);
+        var keyBytes = Convert.FromBase64String(keyString);
+        var securityKey = new SymmetricSecurityKey(keyBytes);
 
         var claims = new[]
         {
@@ -30,14 +30,18 @@ public class JwtTokenService(IConfiguration configuration) : IJwtTokenService
 
         var tokenLifetimeHours = int.TryParse(_configuration["Jwt:TokenLifetimeHours"], out var hours) ? hours : 2;
 
-        var token = new JwtSecurityToken(
-            issuer: _configuration["Jwt:Issuer"],
-            audience: _configuration["Jwt:Audience"],
-            claims: claims,
-            expires: DateTime.UtcNow.AddHours(tokenLifetimeHours),
-            signingCredentials: new SigningCredentials(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256)
-        );
+        var tokenDescriptor = new SecurityTokenDescriptor
+        {
+            Subject = new ClaimsIdentity(claims),
+            Expires = DateTime.UtcNow.AddHours(tokenLifetimeHours),
+            NotBefore = DateTime.UtcNow,
+            Issuer = _configuration["Jwt:Issuer"],
+            Audience = _configuration["Jwt:Audience"],
+            SigningCredentials = new SigningCredentials(securityKey, SecurityAlgorithms.HmacSha256)
+        };
 
-        return new JwtSecurityTokenHandler().WriteToken(token);
+        var tokenHandler = new JwtSecurityTokenHandler();
+        var token = tokenHandler.CreateToken(tokenDescriptor);
+        return tokenHandler.WriteToken(token);
     }
 }

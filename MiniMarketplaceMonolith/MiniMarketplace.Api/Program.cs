@@ -10,7 +10,6 @@ using MiniMarketplace.Infrastructure.Persistence;
 using MiniMarketplace.Infrastructure.Repositories;
 using MiniMarketplace.Infrastructure.Services;
 using System.Reflection;
-using System.Text;
 using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -44,7 +43,7 @@ if (string.IsNullOrWhiteSpace(jwtIssuer))
     throw new InvalidOperationException("JWT Issuer is missing.");
 if (string.IsNullOrWhiteSpace(jwtAudience))
     throw new InvalidOperationException("JWT Audience is missing.");
-var keyBytes = Encoding.UTF8.GetBytes(jwtKey);
+var keyBytes = Convert.FromBase64String(jwtKey);
 
 builder.Services.AddAuthentication(options =>
 {
@@ -67,62 +66,59 @@ builder.Services.AddAuthentication(options =>
 });
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(c =>
+
+if (builder.Environment.IsDevelopment())
 {
-    c.SwaggerDoc("v1", new OpenApiInfo
-    {
-        Title = "MiniMarketplace API",
-        Version = "v1",
-        Description = "API for MiniMarketplace with support for JWT authorization via Swagger UI (OAuth2 Password flow)."
-    });
-
-    var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
-    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
-    if (File.Exists(xmlPath))
-        c.IncludeXmlComments(xmlPath);
-
     var tokenUrl = builder.Configuration["Swagger:TokenUrl"];
     if (string.IsNullOrEmpty(tokenUrl))
     {
         throw new InvalidOperationException("Swagger TokenUrl is not configured. Set it in appsettings or environment variables.");
     }
-    c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+
+    _ = builder.Services.AddSwaggerGen(c =>
     {
-        Type = SecuritySchemeType.OAuth2,
-        Scheme = "Bearer",
-        BearerFormat = "JWT",
-        Description = "JWT Authorization using OAuth2 Password flow.",
-        Flows = new OpenApiOAuthFlows
+        c.SwaggerDoc("v1", new OpenApiInfo { Title = "MiniMarketplace API", Version = "v1" });
+
+        c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
         {
-            Password = new OpenApiOAuthFlow
+            Type = SecuritySchemeType.OAuth2,
+            Scheme = "Bearer",
+            BearerFormat = "JWT",
+            Description = "JWT Authorization using OAuth2 Password flow.",
+            Flows = new OpenApiOAuthFlows
             {
-                TokenUrl = new Uri(tokenUrl),
-                Scopes = new Dictionary<string, string>
+                Password = new OpenApiOAuthFlow
                 {
-                    { "api", "Access to the MiniMarketplace API" }
+                    TokenUrl = new Uri(tokenUrl),
+                    Scopes = new Dictionary<string, string>
+                    {
+                        { "api", "Access to the MiniMarketplace API" }
+                    }
                 }
             }
-        }
-    });
+        });
 
-    c.AddSecurityRequirement(new OpenApiSecurityRequirement
-    {
+        c.AddSecurityRequirement(new OpenApiSecurityRequirement
         {
-            new OpenApiSecurityScheme
             {
-                Reference = new OpenApiReference
+                new OpenApiSecurityScheme
                 {
-                    Type = ReferenceType.SecurityScheme,
-                    Id = "Bearer"
+                    Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
                 },
-                Scheme = "oauth2",
-                Name = "Bearer",
-                In = ParameterLocation.Header
-            },
-            new List<string> { "api" }
-        }
+                new[] { "api" }
+            }
+        });
+
+        var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+        var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+        if (File.Exists(xmlPath))
+            c.IncludeXmlComments(xmlPath);
     });
-});
+}
+else
+{
+    builder.Services.AddSwaggerGen();
+}
 
 builder.Services.AddStackExchangeRedisCache(options =>
 {

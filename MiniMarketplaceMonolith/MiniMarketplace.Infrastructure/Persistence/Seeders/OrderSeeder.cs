@@ -1,5 +1,4 @@
-﻿using Microsoft.Extensions.Options;
-using MiniMarketplace.Domain.Entities;
+﻿using MiniMarketplace.Domain.Entities;
 using MiniMarketplace.Domain.Interfaces;
 using MiniMarketplace.Infrastructure.Persistence.SeedModels;
 using System.Text.Json;

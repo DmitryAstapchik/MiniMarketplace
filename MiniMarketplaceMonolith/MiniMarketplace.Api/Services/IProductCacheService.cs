@@ -4,7 +4,7 @@ namespace MiniMarketplace.Api.Services;
 
 public interface IProductCacheService
 {
-    Task<List<ProductResponse>?> GetOnSaleProductsAsync(CancellationToken cancellationToken, string? tenantId);
-    Task SetOnSaleProductsAsync(List<ProductResponse> products, CancellationToken cancellationToken, string? tenantId);
-    Task InvalidateOnSaleCacheAsync(CancellationToken cancellationToken);
+    Task<List<ProductResponse>?> GetOnSaleProductsAsync(CancellationToken cancellationToken, string? tenantId = null);
+    Task SetOnSaleProductsAsync(List<ProductResponse> products, CancellationToken cancellationToken, string? tenantId = null);
+    Task InvalidateOnSaleCacheAsync(CancellationToken cancellationToken, string? tenantId = null);
 }

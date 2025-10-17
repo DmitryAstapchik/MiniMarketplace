@@ -1,6 +1,7 @@
 ﻿using MiniMarketplace.Domain.Entities;
 using MiniMarketplace.Domain.Interfaces;
 using MiniMarketplace.Infrastructure.Persistence.SeedModels;
+using System.Data;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 

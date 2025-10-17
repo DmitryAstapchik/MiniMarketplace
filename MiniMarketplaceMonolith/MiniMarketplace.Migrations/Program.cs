@@ -8,19 +8,19 @@ using MiniMarketplace.Infrastructure.Persistence.Seeders;
 using MiniMarketplace.Infrastructure.Repositories;
 
 var webApiPath = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "MiniMarketplace.Api");
-
 var environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? "Development";
-var configuration = new ConfigurationBuilder()
-    .SetBasePath(webApiPath)
-    .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
-    .AddJsonFile($"appsettings.{environment}.json", optional: true, reloadOnChange: true)
-    .AddEnvironmentVariables()
-    .Build();
 
 using var host = Host.CreateDefaultBuilder(args)
+    .ConfigureAppConfiguration((hostingContext, config) =>
+    {
+        config.SetBasePath(webApiPath);
+        config.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true);
+        config.AddJsonFile($"appsettings.{environment}.json", optional: true, reloadOnChange: true);
+        config.AddEnvironmentVariables();
+    })
     .ConfigureServices((context, services) =>
     {
-        var connectionString = configuration.GetConnectionString("DefaultConnection");
+        var connectionString = context.Configuration.GetConnectionString("DefaultConnection");
 
         services.AddDbContext<AppDbContext>(options =>
             options.UseNpgsql(connectionString,
@@ -48,8 +48,11 @@ var orderItemsFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "orderI
 
 await unitOfWork.ExecuteInTransactionAsync(async () =>
 {
-    if (!(await unitOfWork.Users.FindAsync(u => true)).Any())
-        await UserSeeder.SeedAsync(unitOfWork, usersFilePath);
+    if (environment == "Development")
+    {
+        if (!(await unitOfWork.Users.FindAsync(u => true)).Any())
+            await UserSeeder.SeedAsync(unitOfWork, usersFilePath);
+    }
 
     if (!(await unitOfWork.Products.FindAsync(p => true)).Any())
         await ProductSeeder.SeedAsync(unitOfWork, productsFilePath);

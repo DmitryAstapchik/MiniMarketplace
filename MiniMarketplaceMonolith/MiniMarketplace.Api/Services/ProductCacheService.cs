@@ -14,13 +14,16 @@ public class ProductCacheService : IProductCacheService
         _cache = cache;
     }
 
+    private static string GetCacheKey(string? tenantId)
+    {
+        return string.IsNullOrWhiteSpace(tenantId) ? OnSaleKey : $"{tenantId}:{OnSaleKey}";
+    }
+
     public async Task<List<ProductResponse>?> GetOnSaleProductsAsync(CancellationToken cancellationToken, string? tenantId = null)
     {
-        var cacheKey = string.IsNullOrWhiteSpace(tenantId)
-            ? OnSaleKey
-            : $"{tenantId}:{OnSaleKey}";
-
+        var cacheKey = GetCacheKey(tenantId);
         var cachedData = await _cache.GetStringAsync(cacheKey, cancellationToken);
+
         if (string.IsNullOrEmpty(cachedData)) return null;
 
         try
@@ -29,29 +32,27 @@ public class ProductCacheService : IProductCacheService
         }
         catch
         {
-            await _cache.RemoveAsync(OnSaleKey, cancellationToken);
+            await _cache.RemoveAsync(cacheKey, cancellationToken);
             return null;
         }
     }
 
     public async Task SetOnSaleProductsAsync(List<ProductResponse> products, CancellationToken cancellationToken, string? tenantId = null)
     {
-        var cacheKey = string.IsNullOrWhiteSpace(tenantId)
-            ? OnSaleKey
-            : $"{tenantId}:{OnSaleKey}";
+        var cacheKey = GetCacheKey(tenantId);
+        var serializedData = JsonSerializer.Serialize(products);
 
         var options = new DistributedCacheEntryOptions
         {
-            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(5)
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30)
         };
 
-        var serialized = JsonSerializer.Serialize(products);
-
-        await _cache.SetStringAsync(cacheKey, serialized, options, cancellationToken);
+        await _cache.SetStringAsync(cacheKey, serializedData, options, cancellationToken);
     }
 
-    public async Task InvalidateOnSaleCacheAsync(CancellationToken cancellationToken)
+    public async Task InvalidateOnSaleCacheAsync(CancellationToken cancellationToken, string? tenantId = null)
     {
-        await _cache.RemoveAsync(OnSaleKey, cancellationToken);
+        var cacheKey = GetCacheKey(tenantId);
+        await _cache.RemoveAsync(cacheKey, cancellationToken);
     }
 }
