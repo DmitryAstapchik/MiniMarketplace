@@ -12,10 +12,10 @@ public class BaseRepository<T>(AppDbContext context) : IRepository<T> where T : 
     protected readonly DbSet<T> _dbSet = context.Set<T>();
 
     public virtual async Task<T?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
-        await _dbSet.FindAsync([id], cancellationToken);
+        await _dbSet.AsNoTracking().SingleOrDefaultAsync(e => e.Id == id, cancellationToken);
 
     public virtual async Task<IEnumerable<T>> GetAllAsync(CancellationToken cancellationToken = default) =>
-        await _dbSet.ToListAsync(cancellationToken);
+        await _dbSet.AsNoTracking().ToListAsync(cancellationToken);
 
     public virtual async Task AddAsync(T entity, CancellationToken cancellationToken = default) =>
         await _dbSet.AddAsync(entity, cancellationToken);
@@ -33,5 +33,10 @@ public class BaseRepository<T>(AppDbContext context) : IRepository<T> where T : 
     }
 
     public virtual async Task<IEnumerable<T>> FindAsync(Expression<Func<T, bool>> predicate, CancellationToken cancellationToken = default) =>
-        await _dbSet.Where(predicate).ToListAsync(cancellationToken);
+        await _dbSet.AsNoTracking().Where(predicate).ToListAsync(cancellationToken: cancellationToken);
+
+    public virtual IQueryable<T> GetQueryable()
+    {
+        return _dbSet.AsQueryable();
+    }
 }

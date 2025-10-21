@@ -28,7 +28,7 @@ public class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         // Relationship: Order -> User
         builder.HasOne(o => o.User)
-               .WithMany() // assuming User does not have a collection of Orders
+               .WithMany(u => u.Orders)
                .HasForeignKey(o => o.UserId)
                .OnDelete(DeleteBehavior.Cascade);
 

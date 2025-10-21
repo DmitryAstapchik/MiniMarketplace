@@ -8,5 +8,5 @@ public class Order : BaseEntity
     public required User User { get; set; }
     public decimal TotalAmount { get; set; }
     public OrderStatus Status { get; set; } = OrderStatus.Pending;
-    public required List<OrderItem> Items { get; set; }
+    public ICollection<OrderItem> Items { get; set; } = [];
 }

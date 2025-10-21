@@ -158,7 +158,7 @@ namespace MiniMarketplace.Migrations.Migrations
             modelBuilder.Entity("MiniMarketplace.Domain.Entities.Order", b =>
                 {
                     b.HasOne("MiniMarketplace.Domain.Entities.User", "User")
-                        .WithMany()
+                        .WithMany("Orders")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
@@ -199,6 +199,11 @@ namespace MiniMarketplace.Migrations.Migrations
             modelBuilder.Entity("MiniMarketplace.Domain.Entities.Order", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("MiniMarketplace.Domain.Entities.User", b =>
+                {
+                    b.Navigation("Orders");
                 });
 #pragma warning restore 612, 618
         }

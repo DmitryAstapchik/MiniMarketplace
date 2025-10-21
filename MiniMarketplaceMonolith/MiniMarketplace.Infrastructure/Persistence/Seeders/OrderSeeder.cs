@@ -3,6 +3,7 @@ using MiniMarketplace.Domain.Interfaces;
 using MiniMarketplace.Infrastructure.Persistence.SeedModels;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
 
 namespace MiniMarketplace.Infrastructure.Persistence.Seeders;
 
@@ -22,14 +23,22 @@ public static class OrderSeeder
         if ((await unitOfWork.Orders.FindAsync(o => true)).Any()) return;
 
         var ordersJson = await File.ReadAllTextAsync(ordersFilePath);
-        var ordersSeed = JsonSerializer.Deserialize<List<OrderSeed>>(ordersJson, options);
-        if (ordersSeed == null || ordersSeed.Count == 0) return;
+        var ordersSeed = JsonSerializer.Deserialize<List<OrderSeed>>(ordersJson, options) ?? new List<OrderSeed>();
 
-        var orders = new List<Order>();
+        var itemsJson = await File.ReadAllTextAsync(orderItemsFilePath);
+        var itemsSeed = JsonSerializer.Deserialize<List<OrderItemSeed>>(itemsJson, options) ?? new List<OrderItemSeed>();
+
+        var usersDict = await unitOfWork.Users
+            .GetQueryable()
+            .ToDictionaryAsync(u => u.Id);
+
+        var productsDict = await unitOfWork.Products
+            .GetQueryable()
+            .ToDictionaryAsync(p => p.Id);
+
         foreach (var o in ordersSeed)
         {
-            var user = await unitOfWork.Users.GetByIdAsync(o.UserId);
-            if (user is null)
+            if (!usersDict.TryGetValue(o.UserId, out var user))
             {
                 Console.WriteLine($"User with id {o.UserId} not found. Skipping order {o.Id}.");
                 continue;
@@ -41,49 +50,34 @@ public static class OrderSeeder
                 UserId = user.Id,
                 User = user,
                 TotalAmount = o.TotalAmount,
-                Status = o.Status,
-                Items = []
+                Status = o.Status
             };
 
-            orders.Add(order);
+            user.Orders.Add(order);
+
+            foreach (var i in itemsSeed.Where(x => x.OrderId == o.Id))
+            {
+                if (!productsDict.TryGetValue(i.ProductId, out var product))
+                {
+                    Console.WriteLine($"Product with id {i.ProductId} not found. Skipping order item {i.Id}.");
+                    continue;
+                }
+
+                var item = new OrderItem
+                {
+                    Id = i.Id,
+                    Order = order,
+                    OrderId = order.Id,
+                    Product = product,
+                    ProductId = product.Id,
+                    Quantity = i.Quantity,
+                    UnitPrice = i.UnitPrice
+                };
+
+                order.Items.Add(item);
+            }
+
             await unitOfWork.Orders.AddAsync(order);
-        }
-
-        await unitOfWork.SaveChangesAsync();
-
-        var itemsJson = await File.ReadAllTextAsync(orderItemsFilePath);
-        var itemsSeed = JsonSerializer.Deserialize<List<OrderItemSeed>>(itemsJson, options);
-        if (itemsSeed == null || itemsSeed.Count == 0) return;
-
-        foreach (var i in itemsSeed)
-        {
-            var order = await unitOfWork.Orders.GetByIdAsync(i.OrderId);
-            var product = await unitOfWork.Products.GetByIdAsync(i.ProductId);
-
-            if (order is null)
-            {
-                Console.WriteLine($"Order with id {i.OrderId} not found. Skipping order item {i.Id}.");
-                continue;
-            }
-
-            if (product is null)
-            {
-                Console.WriteLine($"Product with id {i.ProductId} not found. Skipping order item {i.Id}.");
-                continue;
-            }
-
-            var item = new OrderItem
-            {
-                Id = i.Id,
-                OrderId = order.Id,
-                Order = order,
-                ProductId = product.Id,
-                Product = product,
-                Quantity = i.Quantity,
-                UnitPrice = i.UnitPrice
-            };
-
-            await unitOfWork.OrderItems.AddAsync(item);
         }
 
         await unitOfWork.SaveChangesAsync();
