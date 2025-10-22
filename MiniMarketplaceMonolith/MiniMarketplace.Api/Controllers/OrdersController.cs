@@ -1,8 +1,10 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using System.Security.Claims;
+
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+
 using MiniMarketplace.Api.Services;
 using MiniMarketplace.Domain.Interfaces;
-using System.Security.Claims;
 
 namespace MiniMarketplace.Api.Controllers;
 [Route("api/[controller]")]

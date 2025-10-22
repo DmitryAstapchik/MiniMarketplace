@@ -1,5 +1,6 @@
+﻿using System.ComponentModel.DataAnnotations;
+
 using MiniMarketplace.Domain.Constants;
-using System.ComponentModel.DataAnnotations;
 
 namespace MiniMarketplace.Api.DTOs.Auth;
 

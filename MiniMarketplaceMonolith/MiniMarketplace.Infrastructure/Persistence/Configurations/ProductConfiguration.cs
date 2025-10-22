@@ -1,5 +1,6 @@
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
 using MiniMarketplace.Domain.Entities;
 
 namespace MiniMarketplace.Infrastructure.Persistence.Configurations;

@@ -2,6 +2,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+
 using MiniMarketplace.Domain.Interfaces;
 using MiniMarketplace.Infrastructure.Persistence;
 using MiniMarketplace.Infrastructure.Persistence.Seeders;

@@ -1,8 +1,9 @@
-﻿using MiniMarketplace.Domain.Entities;
+﻿using System.Text.Json;
+
+using MiniMarketplace.Domain.Entities;
 using MiniMarketplace.Domain.Enums;
 using MiniMarketplace.Domain.Interfaces;
 using MiniMarketplace.Infrastructure.Persistence.SeedModels;
-using System.Text.Json;
 
 namespace MiniMarketplace.Infrastructure.Persistence.Seeders;
 

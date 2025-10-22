@@ -1,9 +1,11 @@
-﻿using MiniMarketplace.Domain.Entities;
+﻿using System.Text.Json;
+using System.Text.Json.Serialization;
+
+using Microsoft.EntityFrameworkCore;
+
+using MiniMarketplace.Domain.Entities;
 using MiniMarketplace.Domain.Interfaces;
 using MiniMarketplace.Infrastructure.Persistence.SeedModels;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using Microsoft.EntityFrameworkCore;
 
 namespace MiniMarketplace.Infrastructure.Persistence.Seeders;
 

@@ -1,4 +1,5 @@
 ﻿using MediatR;
+
 using MiniMarketplace.Application.Auth.DTOs;
 using MiniMarketplace.Application.Auth.Queries;
 using MiniMarketplace.Application.Common;

@@ -1,5 +1,6 @@
+﻿using System.Linq.Expressions;
+
 using MiniMarketplace.Domain.Entities;
-using System.Linq.Expressions;
 
 namespace MiniMarketplace.Domain.Interfaces;
 
