@@ -3,7 +3,7 @@ namespace MiniMarketplace.Domain.Enums;
 public enum OrderStatus
 {
     Pending,
-    Paid,
+    Processing,
     Completed,
     Cancelled
 }
