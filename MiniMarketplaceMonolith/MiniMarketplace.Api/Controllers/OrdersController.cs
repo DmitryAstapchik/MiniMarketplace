@@ -1,22 +1,20 @@
-﻿using System.Security.Claims;
-
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-
 using MiniMarketplace.Api.Services;
 using MiniMarketplace.Domain.Interfaces;
+using System.Security.Claims;
 
 namespace MiniMarketplace.Api.Controllers;
 [Route("api/[controller]")]
 [ApiController]
-public class OrdersController(IOrderService orderService, IUnitOfWork unitOfWork) : ControllerBase
+public class OrdersController(IOrderService orderService, IUserRepository userRepository) : ControllerBase
 {
     // GET: api/Orders/user/{userId}
     [Authorize]
     [HttpGet("user/{userId:int}")]
     public async Task<IActionResult> GetOrdersByUserId(int userId)
     {
-        if (!await unitOfWork.Users.ExistsAsync(userId))
+        if (!await userRepository.ExistsAsync(userId))
             return NotFound($"User with ID {userId} not found.");
 
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;

@@ -6,11 +6,11 @@ using MiniMarketplace.Domain.Interfaces;
 
 namespace MiniMarketplace.Api.Services;
 
-public class OrderService(IUnitOfWork unitOfWork) : IOrderService
+public class OrderService(IOrderRepository orderRepository) : IOrderService
 {
     public async Task<IEnumerable<OrderResponse>> GetOrdersByUserIdAsync(int userId)
     {
-        return await unitOfWork.Orders
+        return await orderRepository
             .GetQueryable()
             .Where(o => o.UserId == userId)
             .Select(OrderMapper.ToDtoExpression)
@@ -19,7 +19,7 @@ public class OrderService(IUnitOfWork unitOfWork) : IOrderService
 
     public async Task<OrderResponse?> GetOrderByIdAsync(int orderId)
     {
-        return await unitOfWork.Orders
+        return await orderRepository
             .GetQueryable()
             .Where(o => o.Id == orderId)
             .Select(OrderMapper.ToDtoExpression)

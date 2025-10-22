@@ -36,10 +36,13 @@ using var host = Host.CreateDefaultBuilder(args)
     .Build();
 
 using var scope = host.Services.CreateScope();
-var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 
+var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 await dbContext.Database.MigrateAsync();
 
+var userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
+var productRepository = scope.ServiceProvider.GetRequiredService<IProductRepository>();
+var orderRepository = scope.ServiceProvider.GetRequiredService<IOrderRepository>();
 var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
 var usersFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "users.json");
@@ -47,19 +50,23 @@ var productsFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "products
 var ordersFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "orders.json");
 var orderItemsFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "orderItems.json");
 
-await unitOfWork.ExecuteInTransactionAsync(async () =>
+try
 {
+    await unitOfWork.BeginTransactionAsync();
+
     if (environment == "Development")
     {
-        if (!(await unitOfWork.Users.FindAsync(u => true)).Any())
-            await UserSeeder.SeedAsync(unitOfWork, usersFilePath);
+        await UserSeeder.SeedAsync(userRepository, unitOfWork, usersFilePath);
     }
+    await ProductSeeder.SeedAsync(productRepository, userRepository, unitOfWork, productsFilePath);
+    await OrderSeeder.SeedAsync(userRepository, orderRepository, productRepository, unitOfWork, ordersFilePath, orderItemsFilePath);
 
-    if (!(await unitOfWork.Products.FindAsync(p => true)).Any())
-        await ProductSeeder.SeedAsync(unitOfWork, productsFilePath);
-
-    if (!(await unitOfWork.Orders.FindAsync(o => true)).Any())
-        await OrderSeeder.SeedAsync(unitOfWork, ordersFilePath, orderItemsFilePath);
-});
+    await unitOfWork.CommitTransactionAsync();
+}
+catch (Exception)
+{
+    await unitOfWork.RollbackTransactionAsync();
+    throw;
+}
 
 Console.WriteLine("Database migrations and seedings completed.");

@@ -1,13 +1,11 @@
-﻿using System.Security.Claims;
-
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
-
 using MiniMarketplace.Api.DTOs.Products;
 using MiniMarketplace.Api.Mappers;
 using MiniMarketplace.Api.Services;
 using MiniMarketplace.Domain.Enums;
 using MiniMarketplace.Domain.Interfaces;
+using System.Security.Claims;
 
 namespace MiniMarketplace.Api.Endpoints;
 
@@ -18,9 +16,9 @@ public static class ProductEndpoints
         var group = app.MapGroup("/api/products").WithTags("Products");
 
         // GET /api/products
-        group.MapGet("/", async (IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
+        group.MapGet("/", async (IProductRepository productRepository, CancellationToken cancellationToken) =>
         {
-            var products = await unitOfWork.Products.GetAllAsync(cancellationToken);
+            var products = await productRepository.GetAllAsync(cancellationToken);
             if (products is null || !products.Any())
                 return Results.NotFound("No products found");
 
@@ -34,9 +32,9 @@ public static class ProductEndpoints
         .WithOpenApi();
 
         // GET /api/products/{id}
-        group.MapGet("/{id:int}", async (int id, IUnitOfWork unitOfWork, CancellationToken cancellationToken) =>
+        group.MapGet("/{id:int}", async (int id, IProductRepository productRepository, CancellationToken cancellationToken) =>
         {
-            var product = await unitOfWork.Products.GetByIdAsync(id, cancellationToken);
+            var product = await productRepository.GetByIdAsync(id, cancellationToken);
             if (product is null)
                 return Results.NotFound($"Product with id {id} not found");
 
@@ -51,19 +49,21 @@ public static class ProductEndpoints
         // POST /api/products
         group.MapPost("/",
         [Authorize(Roles = "Admin,Seller")]
-        async (IUnitOfWork unitOfWork,
+        async (IProductRepository productRepository,
+               IUserRepository userRepository,
+               IUnitOfWork unitOfWork,
                ISellerResolver sellerResolver,
                ProductRequest request,
                ClaimsPrincipal currentUser,
                IProductCacheService cacheService,
                CancellationToken cancellationToken) =>
         {
-            var (result, seller) = await sellerResolver.ResolveAsync(unitOfWork, request, currentUser, cancellationToken);
+            var (result, seller) = await sellerResolver.ResolveAsync(userRepository, request, currentUser, cancellationToken);
             if (result is not Ok)
                 return result;
 
             var product = ProductMapper.ToEntity(request, seller!);
-            await unitOfWork.Products.AddAsync(product, cancellationToken);
+            await productRepository.AddAsync(product, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
             await cacheService.InvalidateOnSaleCacheAsync(cancellationToken);
@@ -83,6 +83,8 @@ public static class ProductEndpoints
         group.MapPut("/{id:int}",
         [Authorize(Roles = "Admin,Seller")]
         async (int id,
+               IProductRepository productRepository,
+               IUserRepository userRepository,
                IUnitOfWork unitOfWork,
                ISellerResolver sellerResolver,
                ProductRequest request,
@@ -90,11 +92,11 @@ public static class ProductEndpoints
                IProductCacheService cacheService,
                CancellationToken cancellationToken) =>
         {
-            var product = await unitOfWork.Products.GetByIdAsync(id, cancellationToken);
+            var product = await productRepository.GetByIdAsync(id, cancellationToken);
             if (product is null)
                 return Results.NotFound($"Product with id {id} not found");
 
-            var (result, seller) = await sellerResolver.ResolveAsync(unitOfWork, request, currentUser, cancellationToken);
+            var (result, seller) = await sellerResolver.ResolveAsync(userRepository, request, currentUser, cancellationToken);
             if (result is not Ok)
                 return result;
 
@@ -131,6 +133,7 @@ public static class ProductEndpoints
         group.MapDelete("/{id:int}",
         [Authorize(Roles = "Admin,Seller")]
         async (int id,
+               IProductRepository productRepository,
                IUnitOfWork unitOfWork,
                ClaimsPrincipal currentUser,
                IProductCacheService cacheService,
@@ -145,14 +148,14 @@ public static class ProductEndpoints
             if (!Enum.TryParse<UserRole>(roleClaim, true, out var role))
                 return Results.Unauthorized();
 
-            var product = await unitOfWork.Products.GetByIdAsync(id, cancellationToken);
+            var product = await productRepository.GetByIdAsync(id, cancellationToken);
             if (product is null)
                 return Results.NotFound($"Product with id {id} not found");
 
             if (role == UserRole.Seller && product.SellerId != userId)
                 return Results.Forbid();
 
-            await unitOfWork.Products.DeleteAsync(product, cancellationToken);
+            await productRepository.DeleteAsync(product, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
             await cacheService.InvalidateOnSaleCacheAsync(cancellationToken);
@@ -168,12 +171,12 @@ public static class ProductEndpoints
         .Produces(StatusCodes.Status404NotFound)
         .WithOpenApi();
 
-        group.MapGet("/on-sale", async (IUnitOfWork unitOfWork, IProductCacheService cacheService, CancellationToken cancellationToken) =>
+        group.MapGet("/on-sale", async (IProductRepository productRepository, IProductCacheService cacheService, CancellationToken cancellationToken) =>
         {
             var cached = await cacheService.GetOnSaleProductsAsync(cancellationToken);
             if (cached is not null) return Results.Ok(cached);
 
-            var onSaleProducts = await unitOfWork.Products.GetOnSaleProductsAsync(cancellationToken);
+            var onSaleProducts = await productRepository.GetOnSaleProductsAsync(cancellationToken);
             if (onSaleProducts == null || !onSaleProducts.Any())
                 return Results.NotFound("No products on sale");
 

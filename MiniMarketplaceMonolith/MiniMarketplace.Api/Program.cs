@@ -1,11 +1,7 @@
-﻿using System.Reflection;
-using System.Text.Json.Serialization;
-
-using Microsoft.AspNetCore.Authentication.JwtBearer;
+﻿using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
-
 using MiniMarketplace.Api.Endpoints;
 using MiniMarketplace.Api.Services;
 using MiniMarketplace.Application.Common;
@@ -13,6 +9,8 @@ using MiniMarketplace.Domain.Interfaces;
 using MiniMarketplace.Infrastructure.Persistence;
 using MiniMarketplace.Infrastructure.Repositories;
 using MiniMarketplace.Infrastructure.Services;
+using System.Reflection;
+using System.Text.Json.Serialization;
 
 var builder = WebApplication.CreateBuilder(args);
 

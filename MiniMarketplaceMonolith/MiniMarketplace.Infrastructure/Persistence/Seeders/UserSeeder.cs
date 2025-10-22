@@ -1,10 +1,9 @@
-﻿using System.Data;
-using System.Text.Json;
-using System.Text.Json.Serialization;
-
-using MiniMarketplace.Domain.Entities;
+﻿using MiniMarketplace.Domain.Entities;
 using MiniMarketplace.Domain.Interfaces;
 using MiniMarketplace.Infrastructure.Persistence.SeedModels;
+using System.Data;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace MiniMarketplace.Infrastructure.Persistence.Seeders;
 
@@ -19,9 +18,12 @@ public static class UserSeeder
         }
     };
 
-    public static async Task SeedAsync(IUnitOfWork unitOfWork, string seedFilePath)
+    public static async Task SeedAsync(
+        IUserRepository userRepository,
+        IUnitOfWork unitOfWork,
+        string seedFilePath)
     {
-        if ((await unitOfWork.Users.FindAsync(u => true)).Any()) return;
+        if ((await userRepository.FindAsync(u => true)).Any()) return;
 
         var json = await File.ReadAllTextAsync(seedFilePath);
         var usersData = JsonSerializer.Deserialize<List<UserSeed>>(json, options);
@@ -39,7 +41,7 @@ public static class UserSeeder
 
         foreach (var user in users)
         {
-            await unitOfWork.Users.AddAsync(user);
+            await userRepository.AddAsync(user);
         }
 
         await unitOfWork.SaveChangesAsync();

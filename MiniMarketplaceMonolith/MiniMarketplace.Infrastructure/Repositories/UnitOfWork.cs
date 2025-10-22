@@ -1,46 +1,22 @@
-﻿using Microsoft.EntityFrameworkCore;
-
-using MiniMarketplace.Domain.Interfaces;
+﻿using MiniMarketplace.Domain.Interfaces;
 using MiniMarketplace.Infrastructure.Persistence;
 
-namespace MiniMarketplace.Infrastructure.Repositories;
-
-public class UnitOfWork(
-    AppDbContext context,
-    IProductRepository productRepository,
-    IUserRepository userRepository,
-    IOrderRepository orderRepository,
-    IOrderItemRepository orderItemRepository
-) : IUnitOfWork
+namespace MiniMarketplace.Infrastructure.Repositories
 {
-    public IProductRepository Products { get; } = productRepository;
-    public IUserRepository Users { get; } = userRepository;
-    public IOrderRepository Orders { get; } = orderRepository;
-    public IOrderItemRepository OrderItems { get; } = orderItemRepository;
-
-    public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public class UnitOfWork(AppDbContext context) : IUnitOfWork
     {
-        return await context.SaveChangesAsync(cancellationToken);
-    }
+        private readonly AppDbContext _context = context;
 
-    public async Task ExecuteInTransactionAsync(Func<Task> action, CancellationToken cancellationToken = default)
-    {
-        await using var transaction = await context.Database.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted, cancellationToken);
-        try
-        {
-            await action();
-            await transaction.CommitAsync(cancellationToken);
-        }
-        catch
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            throw;
-        }
-    }
+        public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
+            await _context.SaveChangesAsync(cancellationToken);
 
-    public void Dispose()
-    {
-        context.Dispose();
-        GC.SuppressFinalize(this);
+        public async Task BeginTransactionAsync(CancellationToken cancellationToken = default) =>
+            await _context.Database.BeginTransactionAsync(cancellationToken);
+
+        public async Task CommitTransactionAsync(CancellationToken cancellationToken = default) =>
+            await _context.Database.CurrentTransaction!.CommitAsync(cancellationToken);
+
+        public async Task RollbackTransactionAsync(CancellationToken cancellationToken = default) =>
+            await _context.Database.CurrentTransaction!.RollbackAsync(cancellationToken);
     }
 }

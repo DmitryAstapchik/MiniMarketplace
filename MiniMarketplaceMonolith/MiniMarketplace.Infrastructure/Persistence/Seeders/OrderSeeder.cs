@@ -1,11 +1,9 @@
-﻿using System.Text.Json;
-using System.Text.Json.Serialization;
-
-using Microsoft.EntityFrameworkCore;
-
+﻿using Microsoft.EntityFrameworkCore;
 using MiniMarketplace.Domain.Entities;
 using MiniMarketplace.Domain.Interfaces;
 using MiniMarketplace.Infrastructure.Persistence.SeedModels;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace MiniMarketplace.Infrastructure.Persistence.Seeders;
 
@@ -20,9 +18,15 @@ public static class OrderSeeder
         }
     };
 
-    public static async Task SeedAsync(IUnitOfWork unitOfWork, string ordersFilePath, string orderItemsFilePath)
+    public static async Task SeedAsync(
+        IUserRepository userRepository,
+        IOrderRepository orderRepository,
+        IProductRepository productRepository,
+        IUnitOfWork unitOfWork,
+        string ordersFilePath,
+        string orderItemsFilePath)
     {
-        if ((await unitOfWork.Orders.FindAsync(o => true)).Any()) return;
+        if ((await orderRepository.FindAsync(o => true)).Any()) return;
 
         var ordersJson = await File.ReadAllTextAsync(ordersFilePath);
         var ordersSeed = JsonSerializer.Deserialize<List<OrderSeed>>(ordersJson, options) ?? new List<OrderSeed>();
@@ -30,11 +34,11 @@ public static class OrderSeeder
         var itemsJson = await File.ReadAllTextAsync(orderItemsFilePath);
         var itemsSeed = JsonSerializer.Deserialize<List<OrderItemSeed>>(itemsJson, options) ?? new List<OrderItemSeed>();
 
-        var usersDict = await unitOfWork.Users
+        var usersDict = await userRepository
             .GetQueryable()
             .ToDictionaryAsync(u => u.Id);
 
-        var productsDict = await unitOfWork.Products
+        var productsDict = await productRepository
             .GetQueryable()
             .ToDictionaryAsync(p => p.Id);
 
@@ -79,7 +83,7 @@ public static class OrderSeeder
                 order.Items.Add(item);
             }
 
-            await unitOfWork.Orders.AddAsync(order);
+            await orderRepository.AddAsync(order);
         }
 
         await unitOfWork.SaveChangesAsync();

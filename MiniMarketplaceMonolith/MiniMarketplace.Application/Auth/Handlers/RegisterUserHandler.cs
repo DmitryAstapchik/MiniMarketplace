@@ -9,13 +9,11 @@ using MiniMarketplace.Domain.Interfaces;
 
 namespace MiniMarketplace.Application.Auth.Handlers;
 
-public class RegisterUserHandler(IUnitOfWork unitOfWork) : IRequestHandler<RegisterUserCommand, CommandResult<object>>
+public class RegisterUserHandler(IUserRepository userRepository, IUnitOfWork unitOfWork) : IRequestHandler<RegisterUserCommand, CommandResult<object>>
 {
-    private readonly IUnitOfWork _unitOfWork = unitOfWork;
-
     public async Task<CommandResult<object>> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
     {
-        var existingUser = await _unitOfWork.Users.GetByEmailAsync(request.Email, cancellationToken);
+        var existingUser = await userRepository.GetByEmailAsync(request.Email, cancellationToken);
         if (existingUser != null)
         {
             return CommandResult<object>.Fail(
@@ -32,8 +30,8 @@ public class RegisterUserHandler(IUnitOfWork unitOfWork) : IRequestHandler<Regis
             Role = UserRole.Customer
         };
 
-        await _unitOfWork.Users.AddAsync(user, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await userRepository.AddAsync(user, cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         return CommandResult<object>.Ok(AuthMessages.RegistrationSuccess);
     }

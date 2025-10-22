@@ -1,17 +1,20 @@
-﻿using System.Text.Json;
-
-using MiniMarketplace.Domain.Entities;
+﻿using MiniMarketplace.Domain.Entities;
 using MiniMarketplace.Domain.Enums;
 using MiniMarketplace.Domain.Interfaces;
 using MiniMarketplace.Infrastructure.Persistence.SeedModels;
+using System.Text.Json;
 
 namespace MiniMarketplace.Infrastructure.Persistence.Seeders;
 
 public static class ProductSeeder
 {
-    public static async Task SeedAsync(IUnitOfWork unitOfWork, string seedFilePath)
+    public static async Task SeedAsync(
+        IProductRepository productRepository,
+        IUserRepository userRepository,
+        IUnitOfWork unitOfWork,
+        string seedFilePath)
     {
-        if ((await unitOfWork.Products.FindAsync(p => true)).Any()) return;
+        if ((await productRepository.FindAsync(p => true)).Any()) return;
 
         var json = await File.ReadAllTextAsync(seedFilePath);
         var productsSeed = JsonSerializer.Deserialize<List<ProductSeed>>(json);
@@ -20,7 +23,7 @@ public static class ProductSeeder
 
         foreach (var p in productsSeed)
         {
-            var seller = await unitOfWork.Users.GetByIdAsync(p.SellerId);
+            var seller = await userRepository.GetByIdAsync(p.SellerId);
             if (seller is null || seller.Role != UserRole.Seller)
             {
                 Console.WriteLine($"Seller with id {p.SellerId} not found or not a seller. Skipping product {p.Name}.");
@@ -39,7 +42,7 @@ public static class ProductSeeder
                 Seller = seller
             };
 
-            await unitOfWork.Products.AddAsync(product);
+            await productRepository.AddAsync(product);
         }
 
         await unitOfWork.SaveChangesAsync();

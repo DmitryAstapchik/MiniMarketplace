@@ -8,20 +8,20 @@ using MiniMarketplace.Domain.Interfaces;
 
 namespace MiniMarketplace.Application.Auth.Handlers;
 
-public class UpdateUserProfileHandler(IUnitOfWork unitOfWork, IJwtTokenService jwtTokenService) : IRequestHandler<UpdateUserProfileCommand, CommandResult<LoginResponse>>
+public class UpdateUserProfileHandler(
+    IUserRepository userRepository,
+    IUnitOfWork unitOfWork,
+    IJwtTokenService jwtTokenService) : IRequestHandler<UpdateUserProfileCommand, CommandResult<LoginResponse>>
 {
-    private readonly IUnitOfWork _unitOfWork = unitOfWork;
-    private readonly IJwtTokenService _jwtTokenService = jwtTokenService;
-
     public async Task<CommandResult<LoginResponse>> Handle(UpdateUserProfileCommand request, CancellationToken cancellationToken)
     {
-        var user = await _unitOfWork.Users.GetByIdAsync(request.UserId, cancellationToken);
+        var user = await userRepository.GetByIdAsync(request.UserId, cancellationToken);
         if (user == null)
             return CommandResult<LoginResponse>.Fail([AuthMessages.UserNotFound], ErrorType.NotFound);
 
         if (!string.IsNullOrEmpty(request.Email))
         {
-            if (await _unitOfWork.Users.EmailExistsAsync(request.Email, user.Id, cancellationToken))
+            if (await userRepository.EmailExistsAsync(request.Email, user.Id, cancellationToken))
             {
                 return CommandResult<LoginResponse>.Fail([AuthMessages.EmailAlreadyTaken], ErrorType.Validation);
             }
@@ -38,10 +38,10 @@ public class UpdateUserProfileHandler(IUnitOfWork unitOfWork, IJwtTokenService j
             user.Name = request.Name;
         }
 
-        await _unitOfWork.Users.UpdateAsync(user, cancellationToken);
-        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        await userRepository.UpdateAsync(user, cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        var token = _jwtTokenService.GenerateToken(user);
+        var token = jwtTokenService.GenerateToken(user);
         var response = new LoginResponse(token, user.Email, user.Role, user.Name);
         return CommandResult<LoginResponse>.Ok(response);
     }

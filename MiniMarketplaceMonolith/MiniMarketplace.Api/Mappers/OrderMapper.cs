@@ -1,7 +1,6 @@
-﻿using System.Linq.Expressions;
-
-using MiniMarketplace.Api.DTOs.Orders;
+﻿using MiniMarketplace.Api.DTOs.Orders;
 using MiniMarketplace.Domain.Entities;
+using System.Linq.Expressions;
 
 namespace MiniMarketplace.Api.Mappers;
 

@@ -1,8 +1,6 @@
-﻿using System.Text.Json;
-
-using Microsoft.Extensions.Caching.Distributed;
-
+﻿using Microsoft.Extensions.Caching.Distributed;
 using MiniMarketplace.Api.DTOs.Products;
+using System.Text.Json;
 
 namespace MiniMarketplace.Api.Services;
 
