@@ -12,7 +12,7 @@ public class Product : BaseEntity
 
     public int SellerId { get; set; }
 
-    public required User Seller { get; set; }
+    public User? Seller { get; set; }
 
     public bool OnSale { get; set; }
 }

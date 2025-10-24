@@ -1,17 +1,18 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using MiniMarketplace.Api.DTOs.Orders;
+using MiniMarketplace.Api.Exceptions;
 using MiniMarketplace.Api.Mappers;
+using MiniMarketplace.Domain.Entities;
 using MiniMarketplace.Domain.Enums;
 using MiniMarketplace.Domain.Interfaces;
-using System.Security.Claims;
 
 namespace MiniMarketplace.Api.Services;
 
 public class OrderService(
     IOrderRepository orderRepository,
     IUserRepository userRepository,
-    IUnitOfWork unitOfWork,
-    IHttpContextAccessor httpContextAccessor) : IOrderService
+    IProductRepository productRepository,
+    IUnitOfWork unitOfWork) : IOrderService
 {
     public enum OrderCancelResult
     {
@@ -41,12 +42,8 @@ public class OrderService(
             .SingleOrDefaultAsync(cancellationToken: cancellationToken);
     }
 
-    public async Task<OrderCancelResult> CancelOrderAsync(int orderId, CancellationToken cancellationToken)
+    public async Task<OrderCancelResult> CancelOrderAsync(int orderId, int currentUserId, CancellationToken cancellationToken)
     {
-        var userIdClaim = httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (!int.TryParse(userIdClaim, out var currentUserId))
-            return OrderCancelResult.Forbidden;
-
         var user = await userRepository.GetByIdAsync(currentUserId, cancellationToken);
         if (user is null) return OrderCancelResult.Forbidden;
 
@@ -73,6 +70,69 @@ public class OrderService(
         catch
         {
             return OrderCancelResult.Error;
+        }
+    }
+
+    public async Task<OrderResponse?> CreateOrderAsync(OrderRequest request, int currentUserId, CancellationToken cancellationToken)
+    {
+        var user = await userRepository.GetByIdAsync(currentUserId, cancellationToken);
+        if (user is null)
+            return null;
+
+        try
+        {
+            await unitOfWork.BeginTransactionAsync(cancellationToken);
+
+            decimal totalAmount = 0;
+
+            var order = new Order
+            {
+                UserId = user.Id,
+                Status = OrderStatus.Pending
+            };
+
+            foreach (var itemRequest in request.Items)
+            {
+                var product = await productRepository.GetByIdAsync(itemRequest.ProductId, cancellationToken) ?? throw new BadRequestException($"Product with ID {itemRequest.ProductId} not found.");
+                if (product.Stock < itemRequest.Quantity)
+                {
+                    throw new BadRequestException(
+                        $"Not enough stock for product '{product.Name}'. Requested: {itemRequest.Quantity}, available: {product.Stock}");
+                }
+
+                product.Stock -= itemRequest.Quantity;
+                product.Seller = null;
+                await productRepository.UpdateAsync(product, cancellationToken);
+
+                var orderItem = new OrderItem
+                {
+                    ProductId = product.Id,
+                    Quantity = itemRequest.Quantity,
+                    UnitPrice = product.Price
+                };
+
+                order.Items.Add(orderItem);
+                totalAmount += itemRequest.Quantity * product.Price;
+            }
+            order.TotalAmount = totalAmount;
+
+            await orderRepository.AddAsync(order, cancellationToken);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+            await unitOfWork.CommitTransactionAsync(cancellationToken);
+
+            var savedOrder = await orderRepository.GetQueryable()
+                .Include(o => o.User)
+                .Include(o => o.Items)
+                    .ThenInclude(i => i.Product)
+                        .ThenInclude(p => p!.Seller)
+                .SingleOrDefaultAsync(o => o.Id == order.Id, cancellationToken);
+
+            return savedOrder is null ? null : OrderMapper.ToDtoExpression.Compile()(savedOrder);
+        }
+        catch
+        {
+            await unitOfWork.RollbackTransactionAsync(cancellationToken);
+            throw;
         }
     }
 }

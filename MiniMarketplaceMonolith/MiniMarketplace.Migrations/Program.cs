@@ -39,6 +39,7 @@ using var scope = host.Services.CreateScope();
 
 var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
 await dbContext.Database.MigrateAsync();
+Console.WriteLine("Database migrations completed.");
 
 var userRepository = scope.ServiceProvider.GetRequiredService<IUserRepository>();
 var productRepository = scope.ServiceProvider.GetRequiredService<IProductRepository>();
@@ -62,11 +63,10 @@ try
     await OrderSeeder.SeedAsync(userRepository, orderRepository, productRepository, unitOfWork, ordersFilePath, orderItemsFilePath);
 
     await unitOfWork.CommitTransactionAsync();
+    Console.WriteLine("Database seedings completed.");
 }
 catch (Exception)
 {
     await unitOfWork.RollbackTransactionAsync();
     throw;
 }
-
-Console.WriteLine("Database migrations and seedings completed.");

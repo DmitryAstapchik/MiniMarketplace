@@ -8,7 +8,7 @@ namespace MiniMarketplace.Infrastructure.Repositories;
 
 public class ProductRepository(AppDbContext context) : BaseRepository<Product>(context), IProductRepository
 {
-    public override async Task<IEnumerable<Product>> GetAllAsync(CancellationToken cancellationToken = default)
+    public override async Task<IEnumerable<Product>> GetAllAsync(CancellationToken cancellationToken)
     {
         return await _context.Products
             .AsNoTracking()
@@ -16,7 +16,7 @@ public class ProductRepository(AppDbContext context) : BaseRepository<Product>(c
             .ToListAsync(cancellationToken);
     }
 
-    public override async Task<Product?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
+    public override async Task<Product?> GetByIdAsync(int id, CancellationToken cancellationToken)
     {
         return await _context.Products
             .AsNoTracking()
@@ -24,7 +24,7 @@ public class ProductRepository(AppDbContext context) : BaseRepository<Product>(c
             .SingleOrDefaultAsync(p => p.Id == id, cancellationToken);
     }
 
-    public async Task<IEnumerable<Product>> GetProductsBySellerAsync(int sellerId, CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<Product>> GetProductsBySellerAsync(int sellerId, CancellationToken cancellationToken)
     {
         return await _context.Products
             .AsNoTracking()
@@ -33,7 +33,7 @@ public class ProductRepository(AppDbContext context) : BaseRepository<Product>(c
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<IEnumerable<Product>> GetOnSaleProductsAsync(CancellationToken cancellationToken = default)
+    public async Task<IEnumerable<Product>> GetOnSaleProductsAsync(CancellationToken cancellationToken)
     {
         return await _context.Products
             .AsNoTracking()

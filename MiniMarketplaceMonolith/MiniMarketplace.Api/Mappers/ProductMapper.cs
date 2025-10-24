@@ -14,7 +14,7 @@ public static class ProductMapper
             product.Price,
             product.Stock,
             product.OnSale,
-            product.Seller.Name
+            product.Seller!.Name
         );
     }
 

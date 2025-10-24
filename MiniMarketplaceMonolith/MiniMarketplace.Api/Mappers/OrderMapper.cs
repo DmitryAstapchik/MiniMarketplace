@@ -11,15 +11,15 @@ public static class OrderMapper
        {
            Id = o.Id,
            UserId = o.UserId,
-           UserEmail = o.User.Email,
+           UserEmail = o.User!.Email,
            UserName = o.User.Name,
            TotalAmount = o.TotalAmount,
            Status = o.Status,
            Items = o.Items.Select(i => new OrderItemResponse
            {
                ProductId = i.ProductId,
-               ProductName = i.Product.Name,
-               SellerName = i.Product.Seller.Name,
+               ProductName = i.Product!.Name,
+               SellerName = i.Product.Seller!.Name,
                Quantity = i.Quantity,
                UnitPrice = i.UnitPrice
            }).ToList()

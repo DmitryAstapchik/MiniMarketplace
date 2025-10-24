@@ -23,6 +23,7 @@
 	<PropertyGroup>
 		<UserSecretsId>MiniMarketplace.Api</UserSecretsId>
 		<GenerateDocumentationFile>True</GenerateDocumentationFile>
+	    <NoWarn>$(NoWarn);1591</NoWarn>
 	</PropertyGroup>
 
 </Project>

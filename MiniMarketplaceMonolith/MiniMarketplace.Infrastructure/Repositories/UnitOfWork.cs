@@ -7,16 +7,16 @@ namespace MiniMarketplace.Infrastructure.Repositories
     {
         private readonly AppDbContext _context = context;
 
-        public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
+        public async Task<int> SaveChangesAsync(CancellationToken cancellationToken) =>
             await _context.SaveChangesAsync(cancellationToken);
 
-        public async Task BeginTransactionAsync(CancellationToken cancellationToken = default) =>
+        public async Task BeginTransactionAsync(CancellationToken cancellationToken) =>
             await _context.Database.BeginTransactionAsync(cancellationToken);
 
-        public async Task CommitTransactionAsync(CancellationToken cancellationToken = default) =>
+        public async Task CommitTransactionAsync(CancellationToken cancellationToken) =>
             await _context.Database.CurrentTransaction!.CommitAsync(cancellationToken);
 
-        public async Task RollbackTransactionAsync(CancellationToken cancellationToken = default) =>
+        public async Task RollbackTransactionAsync(CancellationToken cancellationToken) =>
             await _context.Database.CurrentTransaction!.RollbackAsync(cancellationToken);
     }
 }
