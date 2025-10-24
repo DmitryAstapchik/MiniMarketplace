@@ -1,9 +1,8 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
-
+using MiniMarketplace.Domain.Constants;
 using MiniMarketplace.Api.DTOs.Common;
 using MiniMarketplace.Application.Common;
-using MiniMarketplace.Domain.Constants;
 
 namespace MiniMarketplace.Api.Filters;
 

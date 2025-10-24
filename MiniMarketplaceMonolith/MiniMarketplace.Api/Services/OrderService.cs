@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using MiniMarketplace.Api.Constants;
 using MiniMarketplace.Api.DTOs.Orders;
 using MiniMarketplace.Api.Exceptions;
 using MiniMarketplace.Api.Mappers;
@@ -75,9 +76,13 @@ public class OrderService(
 
     public async Task<OrderResponse?> CreateOrderAsync(OrderRequest request, int currentUserId, CancellationToken cancellationToken)
     {
-        var user = await userRepository.GetByIdAsync(currentUserId, cancellationToken);
-        if (user is null)
-            return null;
+        var user = await userRepository.GetByIdAsync(currentUserId, cancellationToken)
+                   ?? throw new NotFoundException(
+                       string.Format(OrderMessages.UserNotFound, currentUserId)
+                   );
+
+        if (request.Items == null || !request.Items.Any())
+            throw new BadRequestException(OrderMessages.OrderMustHaveItems);
 
         try
         {
@@ -91,13 +96,27 @@ public class OrderService(
                 Status = OrderStatus.Pending
             };
 
-            foreach (var itemRequest in request.Items)
+            var aggregatedItems = request.Items
+                .GroupBy(i => i.ProductId)
+                .Select(g => new OrderItemRequest
+                {
+                    ProductId = g.Key,
+                    Quantity = g.Sum(i => i.Quantity)
+                })
+                .ToList();
+
+            foreach (var itemRequest in aggregatedItems)
             {
-                var product = await productRepository.GetByIdAsync(itemRequest.ProductId, cancellationToken) ?? throw new BadRequestException($"Product with ID {itemRequest.ProductId} not found.");
+                var product = await productRepository.GetByIdAsync(itemRequest.ProductId, cancellationToken) ??
+                    throw new NotFoundException(
+                        string.Format(OrderMessages.ProductNotFound, itemRequest.ProductId)
+                    );
+
                 if (product.Stock < itemRequest.Quantity)
                 {
                     throw new BadRequestException(
-                        $"Not enough stock for product '{product.Name}'. Requested: {itemRequest.Quantity}, available: {product.Stock}");
+                        string.Format(OrderMessages.NotEnoughStock, product.Id, product.Name, itemRequest.Quantity)
+                    );
                 }
 
                 product.Stock -= itemRequest.Quantity;

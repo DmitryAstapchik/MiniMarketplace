@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using MiniMarketplace.Api.DTOs.Auth;
 using MiniMarketplace.Api.DTOs.Common;
 using MiniMarketplace.Api.Extensions;
-using MiniMarketplace.Api.Filters;
 using MiniMarketplace.Application.Auth.Commands;
 using MiniMarketplace.Application.Auth.DTOs;
 using MiniMarketplace.Application.Auth.Queries;
@@ -18,7 +17,6 @@ namespace MiniMarketplace.Api.Controllers;
 /// </summary>
 [ApiController]
 [Route("api/[controller]")]
-[ValidateModel]
 public class AuthController(IMediator mediator) : ControllerBase
 {
     private readonly IMediator _mediator = mediator;
