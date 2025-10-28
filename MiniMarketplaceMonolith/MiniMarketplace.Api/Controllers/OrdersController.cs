@@ -128,7 +128,7 @@ public class OrdersController(IOrderService orderService, IUserRepository userRe
         {
             OrderCancelResult.NotFound => NotFound(new ErrorResponse { Message = string.Format(OrderMessages.OrderNotFound, id) }),
             OrderCancelResult.AlreadyCancelled => Conflict(new ErrorResponse { Message = OrderMessages.OrderAlreadyCancelled }),
-            OrderCancelResult.AlreadyCompleted => Conflict(new ErrorResponse { Message = OrderMessages.OrderAlreadyCompleted }),
+            OrderCancelResult.AlreadyDelivered => Conflict(new ErrorResponse { Message = OrderMessages.OrderAlreadyDelivered }),
             OrderCancelResult.Forbidden => StatusCode(StatusCodes.Status403Forbidden, new ErrorResponse { Message = OrderMessages.CannotCancelOrder }),
             OrderCancelResult.Success => NoContent(),
             _ => StatusCode(500, new ErrorResponse { Message = OrderMessages.ErrorCancellingOrder })

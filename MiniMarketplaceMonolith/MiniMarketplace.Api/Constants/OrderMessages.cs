@@ -8,7 +8,7 @@ public static class OrderMessages
     public const string ForbiddenAccess = "You can only view your own orders.";
     public const string CannotCancelOrder = "You cannot cancel this order.";
     public const string OrderAlreadyCancelled = "Order is already cancelled.";
-    public const string OrderAlreadyCompleted = "Completed orders cannot be cancelled.";
+    public const string OrderAlreadyDelivered = "Delivered orders cannot be cancelled.";
     public const string OrderMustHaveItems = "Order must contain at least one item.";
     public const string OrderNotFound = "Order with ID {0} not found.";
     public const string UnableToCreateOrder = "Unable to create order.";

@@ -20,7 +20,7 @@ public class OrderService(
         Success,
         NotFound,
         AlreadyCancelled,
-        AlreadyCompleted,
+        AlreadyDelivered,
         Forbidden,
         Error,
     }
@@ -46,30 +46,53 @@ public class OrderService(
     public async Task<OrderCancelResult> CancelOrderAsync(int orderId, int currentUserId, CancellationToken cancellationToken)
     {
         var user = await userRepository.GetByIdAsync(currentUserId, cancellationToken);
-        if (user is null) return OrderCancelResult.Forbidden;
+        if (user is null)
+            return OrderCancelResult.Forbidden;
 
         var order = await orderRepository.GetQueryable()
             .Include(o => o.User)
+            .Include(o => o.Items)
+                .ThenInclude(i => i.Product)
             .SingleOrDefaultAsync(o => o.Id == orderId, cancellationToken);
-        if (order is null) return OrderCancelResult.NotFound;
+
+        if (order is null)
+            return OrderCancelResult.NotFound;
 
         var isAdmin = user.Role == UserRole.Admin;
         var isOwner = order.UserId == currentUserId;
-        if (!isAdmin && !isOwner) return OrderCancelResult.Forbidden;
+        if (!isAdmin && !isOwner)
+            return OrderCancelResult.Forbidden;
 
-        if (order.Status == OrderStatus.Cancelled) return OrderCancelResult.AlreadyCancelled;
-        if (order.Status == OrderStatus.Delivered) return OrderCancelResult.AlreadyCompleted;
+        if (order.Status == OrderStatus.Cancelled)
+            return OrderCancelResult.AlreadyCancelled;
 
-        order.Status = OrderStatus.Cancelled;
-        await orderRepository.UpdateAsync(order, cancellationToken);
+        if (order.Status == OrderStatus.Delivered)
+            return OrderCancelResult.AlreadyDelivered;
 
         try
         {
+            await unitOfWork.BeginTransactionAsync(cancellationToken);
+
+            foreach (var item in order.Items)
+            {
+                if (item.Product != null)
+                {
+                    item.Product.Stock += item.Quantity;
+                    await productRepository.UpdateAsync(item.Product, cancellationToken);
+                }
+            }
+
+            order.Status = OrderStatus.Cancelled;
+            await orderRepository.UpdateAsync(order, cancellationToken);
+
             await unitOfWork.SaveChangesAsync(cancellationToken);
+            await unitOfWork.CommitTransactionAsync(cancellationToken);
+
             return OrderCancelResult.Success;
         }
         catch
         {
+            await unitOfWork.RollbackTransactionAsync(cancellationToken);
             return OrderCancelResult.Error;
         }
     }
