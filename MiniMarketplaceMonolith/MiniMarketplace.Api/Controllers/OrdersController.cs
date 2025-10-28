@@ -18,6 +18,7 @@ namespace MiniMarketplace.Api.Controllers;
 /// </summary>
 [Route("api/[controller]")]
 [ApiController]
+[Authorize]
 public class OrdersController(IOrderService orderService, IUserRepository userRepository) : ControllerBase
 {
     /// <summary>
@@ -36,7 +37,6 @@ public class OrdersController(IOrderService orderService, IUserRepository userRe
     /// while regular users can only access their own orders.
     /// </remarks>
     [HttpGet("user/{userId:int}")]
-    [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
@@ -74,7 +74,6 @@ public class OrdersController(IOrderService orderService, IUserRepository userRe
     /// while regular users can only access their own orders.
     /// </remarks>
     [HttpGet("{id:int}")]
-    [Authorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status403Forbidden)]
@@ -110,7 +109,6 @@ public class OrdersController(IOrderService orderService, IUserRepository userRe
     /// Returns <see cref="ErrorResponse"/> with 500 if an unexpected error occurs.
     /// </returns>
     [HttpDelete("{id:int}")]
-    [Authorize]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status409Conflict)]
@@ -146,7 +144,6 @@ public class OrdersController(IOrderService orderService, IUserRepository userRe
     /// Returns <see cref="ErrorResponse"/> with 401 if the current user cannot be determined.
     /// </returns>
     [HttpPost]
-    [Authorize]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ErrorResponse), StatusCodes.Status401Unauthorized)]

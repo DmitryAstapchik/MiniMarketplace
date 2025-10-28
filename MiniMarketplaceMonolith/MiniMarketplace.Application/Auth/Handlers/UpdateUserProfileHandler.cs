@@ -21,7 +21,7 @@ public class UpdateUserProfileHandler(
 
         if (!string.IsNullOrEmpty(request.Email))
         {
-            if (await userRepository.EmailExistsAsync(request.Email, user.Id, cancellationToken))
+            if (await userRepository.EmailExistsAsync(request.Email, cancellationToken, user.Id))
             {
                 return CommandResult<LoginResponse>.Fail([AuthMessages.EmailAlreadyTaken], ErrorType.Validation);
             }
