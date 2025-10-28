@@ -1,9 +1,8 @@
 ﻿using MediatR;
-using MiniMarketplace.Domain.Constants;
-
 using MiniMarketplace.Application.Auth.DTOs;
 using MiniMarketplace.Application.Auth.Queries;
 using MiniMarketplace.Application.Common;
+using MiniMarketplace.Domain.Constants;
 using MiniMarketplace.Domain.Interfaces;
 
 namespace MiniMarketplace.Application.Auth.Handlers;

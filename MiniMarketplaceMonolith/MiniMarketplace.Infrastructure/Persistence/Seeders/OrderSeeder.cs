@@ -26,7 +26,7 @@ public static class OrderSeeder
         string ordersFilePath,
         string orderItemsFilePath)
     {
-        if ((await orderRepository.FindAsync(o => true)).Any()) return;
+        if ((await orderRepository.FindAsync(o => true, default)).Any()) return;
 
         var ordersJson = await File.ReadAllTextAsync(ordersFilePath);
         var ordersSeed = JsonSerializer.Deserialize<List<OrderSeed>>(ordersJson, options) ?? new List<OrderSeed>();
@@ -83,9 +83,9 @@ public static class OrderSeeder
                 order.Items.Add(item);
             }
 
-            await orderRepository.AddAsync(order);
+            await orderRepository.AddAsync(order, default);
         }
 
-        await unitOfWork.SaveChangesAsync();
+        await unitOfWork.SaveChangesAsync(default);
     }
 }

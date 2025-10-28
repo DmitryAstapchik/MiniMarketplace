@@ -23,7 +23,7 @@ public static class UserSeeder
         IUnitOfWork unitOfWork,
         string seedFilePath)
     {
-        if ((await userRepository.FindAsync(u => true)).Any()) return;
+        if ((await userRepository.FindAsync(u => true, default)).Any()) return;
 
         var json = await File.ReadAllTextAsync(seedFilePath);
         var usersData = JsonSerializer.Deserialize<List<UserSeed>>(json, options);
@@ -41,9 +41,9 @@ public static class UserSeeder
 
         foreach (var user in users)
         {
-            await userRepository.AddAsync(user);
+            await userRepository.AddAsync(user, default);
         }
 
-        await unitOfWork.SaveChangesAsync();
+        await unitOfWork.SaveChangesAsync(default);
     }
 }

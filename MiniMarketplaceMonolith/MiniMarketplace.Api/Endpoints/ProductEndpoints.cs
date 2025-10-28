@@ -1,5 +1,4 @@
-﻿using Microsoft.AspNetCore.Authorization;
-using Microsoft.AspNetCore.Http.HttpResults;
+﻿using Microsoft.AspNetCore.Http.HttpResults;
 using MiniMarketplace.Api.DTOs.Products;
 using MiniMarketplace.Api.Mappers;
 using MiniMarketplace.Api.Services;
@@ -15,180 +14,219 @@ public static class ProductEndpoints
     {
         var group = app.MapGroup("/api/products").WithTags("Products");
 
-        // GET /api/products
-        group.MapGet("/", async (IProductRepository productRepository, CancellationToken cancellationToken) =>
-        {
-            var products = await productRepository.GetAllAsync(cancellationToken);
-            if (products is null || !products.Any())
-                return Results.NotFound("No products found");
+        group.MapGet("/", GetAllProducts)
+             .WithName("GetAllProducts")
+             .WithOpenApi();
 
-            var response = products.Select(ProductMapper.ToResponse);
-            return Results.Ok(response);
-        })
-        .WithName("GetAllProducts")
-        .WithSummary("Returns a list of all products.")
-        .Produces<List<ProductResponse>>(StatusCodes.Status200OK)
-        .Produces(StatusCodes.Status404NotFound)
-        .WithOpenApi();
+        group.MapGet("/{id:int}", GetProductById)
+             .WithName("GetProductById")
+             .WithOpenApi();
 
-        // GET /api/products/{id}
-        group.MapGet("/{id:int}", async (int id, IProductRepository productRepository, CancellationToken cancellationToken) =>
-        {
-            var product = await productRepository.GetByIdAsync(id, cancellationToken);
-            if (product is null)
-                return Results.NotFound($"Product with id {id} not found");
+        group.MapPost("/", CreateProduct)
+             .RequireAuthorization("Admin,Seller")
+             .WithName("CreateProduct")
+             .WithOpenApi();
 
-            return Results.Ok(ProductMapper.ToResponse(product));
-        })
-        .WithName("GetProductById")
-        .WithSummary("Returns a product by its ID.")
-        .Produces<ProductResponse>(StatusCodes.Status200OK)
-        .Produces(StatusCodes.Status404NotFound)
-        .WithOpenApi();
+        group.MapPut("/{id:int}",UpdateProduct)
+             .RequireAuthorization("Admin,Seller")
+             .WithName("UpdateProduct")
+             .WithOpenApi();
 
-        // POST /api/products
-        group.MapPost("/",
-        [Authorize(Roles = "Admin,Seller")]
-        async (IProductRepository productRepository,
-               IUserRepository userRepository,
-               IUnitOfWork unitOfWork,
-               ISellerResolver sellerResolver,
-               ProductRequest request,
-               ClaimsPrincipal currentUser,
-               IProductCacheService cacheService,
-               CancellationToken cancellationToken) =>
-        {
-            var (result, seller) = await sellerResolver.ResolveAsync(userRepository, request, currentUser, cancellationToken);
-            if (result is not Ok)
-                return result;
+        group.MapDelete("/{id:int}", DeleteProduct)
+             .RequireAuthorization("Admin,Seller")
+             .WithName("DeleteProduct")
+             .WithOpenApi();
 
-            var product = ProductMapper.ToEntity(request, seller!);
-            await productRepository.AddAsync(product, cancellationToken);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+        group.MapGet("/on-sale", GetProductsOnSale)
+             .WithName("GetProductsOnSale")
+             .WithOpenApi();
+    }
 
-            await cacheService.InvalidateOnSaleCacheAsync(cancellationToken);
+    /// <summary>
+    /// Returns a list of all products.
+    /// </summary>
+    /// <param name="productRepository">Repository to access products.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>200 OK with a list of <see cref="ProductResponse"/> or 404 if no products exist.</returns>
+    private static async Task<IResult> GetAllProducts(IProductRepository productRepository, CancellationToken cancellationToken)
+    {
+        var products = await productRepository.GetAllAsync(cancellationToken);
+        if (products is null || !products.Any())
+            return Results.NotFound("No products found");
 
-            return Results.Created($"/api/products/{product.Id}", ProductMapper.ToResponse(product));
-        })
-        .WithName("CreateProduct")
-        .WithSummary("Creates a new product.")
-        .WithDescription("Accessible by Admin and Seller roles. Admin must provide SellerId; Seller creates a product under their own account.")
-        .Produces<ProductResponse>(StatusCodes.Status201Created)
-        .Produces(StatusCodes.Status400BadRequest)
-        .Produces(StatusCodes.Status401Unauthorized)
-        .Produces(StatusCodes.Status403Forbidden)
-        .WithOpenApi();
+        var response = products.Select(ProductMapper.ToResponse);
+        return Results.Ok(response);
+    }
 
-        // PUT /api/products/{id}
-        group.MapPut("/{id:int}",
-        [Authorize(Roles = "Admin,Seller")]
-        async (int id,
-               IProductRepository productRepository,
-               IUserRepository userRepository,
-               IUnitOfWork unitOfWork,
-               ISellerResolver sellerResolver,
-               ProductRequest request,
-               ClaimsPrincipal currentUser,
-               IProductCacheService cacheService,
-               CancellationToken cancellationToken) =>
-        {
-            var product = await productRepository.GetByIdAsync(id, cancellationToken);
-            if (product is null)
-                return Results.NotFound($"Product with id {id} not found");
+    /// <summary>
+    /// Returns a product by its ID.
+    /// </summary>
+    /// <param name="id">ID of the product.</param>
+    /// <param name="productRepository">Repository to access products.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>200 OK with <see cref="ProductResponse"/> or 404 if not found.</returns>
+    private static async Task<IResult> GetProductById(int id, IProductRepository productRepository, CancellationToken cancellationToken)
+    {
+        var product = await productRepository.GetByIdAsync(id, cancellationToken);
+        if (product is null)
+            return Results.NotFound($"Product with id {id} not found");
 
-            var (result, seller) = await sellerResolver.ResolveAsync(userRepository, request, currentUser, cancellationToken);
-            if (result is not Ok)
-                return result;
+        return Results.Ok(ProductMapper.ToResponse(product));
+    }
 
-            var roleClaim = currentUser.FindFirst(ClaimTypes.Role)?.Value;
-            var userIdClaim = currentUser.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+    /// <summary>
+    /// Creates a new product. Accessible by Admin and Seller roles.
+    /// Admin must provide SellerId; Seller creates a product under their own account.
+    /// </summary>
+    /// <param name="productRepository">Repository to add the product.</param>
+    /// <param name="userRepository">Repository to resolve seller.</param>
+    /// <param name="unitOfWork">Unit of work to save changes.</param>
+    /// <param name="sellerResolver">Resolver to determine seller.</param>
+    /// <param name="request">Product creation data.</param>
+    /// <param name="currentUser">Current authenticated user.</param>
+    /// <param name="cacheService">Cache service for on-sale products.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>201 Created with <see cref="ProductResponse"/> or error.</returns>
+    private static async Task<IResult> CreateProduct(
+        IProductRepository productRepository,
+        IUserRepository userRepository,
+        IUnitOfWork unitOfWork,
+        ISellerResolver sellerResolver,
+        ProductRequest request,
+        ClaimsPrincipal currentUser,
+        IProductCacheService cacheService,
+        CancellationToken cancellationToken)
+    {
+        var (result, seller) = await sellerResolver.ResolveAsync(userRepository, request, currentUser, cancellationToken);
+        if (result is not Ok)
+            return result;
 
-            if (!int.TryParse(userIdClaim, out var userId))
-                return Results.Unauthorized();
+        var product = ProductMapper.ToEntity(request, seller!);
+        await productRepository.AddAsync(product, cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
-            if (!Enum.TryParse<UserRole>(roleClaim, true, out var role))
-                return Results.Unauthorized();
+        await cacheService.InvalidateOnSaleCacheAsync(cancellationToken);
 
-            if (role == UserRole.Seller && product.SellerId != userId)
-                return Results.Forbid();
+        return Results.Created($"/api/products/{product.Id}", ProductMapper.ToResponse(product));
+    }
 
-            ProductMapper.UpdateEntity(product, request, seller!);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+    /// <summary>
+    /// Updates an existing product. Accessible by Admin and Seller roles.
+    /// Admin can modify any product; Seller can update only their own products.
+    /// </summary>
+    /// <param name="id">ID of the product to update.</param>
+    /// <param name="productRepository">Repository to access products.</param>
+    /// <param name="userRepository">Repository to resolve seller.</param>
+    /// <param name="unitOfWork">Unit of work to save changes.</param>
+    /// <param name="sellerResolver">Resolver to determine seller.</param>
+    /// <param name="request">Product update data.</param>
+    /// <param name="currentUser">Current authenticated user.</param>
+    /// <param name="cacheService">Cache service for on-sale cache.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>200 OK with <see cref="ProductResponse"/> or error.</returns>
+    private static async Task<IResult> UpdateProduct(
+        int id,
+        IProductRepository productRepository,
+        IUserRepository userRepository,
+        IUnitOfWork unitOfWork,
+        ISellerResolver sellerResolver,
+        ProductRequest request,
+        ClaimsPrincipal currentUser,
+        IProductCacheService cacheService,
+        CancellationToken cancellationToken)
+    {
+        var product = await productRepository.GetByIdAsync(id, cancellationToken);
+        if (product is null)
+            return Results.NotFound($"Product with id {id} not found");
 
-            await cacheService.InvalidateOnSaleCacheAsync(cancellationToken);
+        var (result, seller) = await sellerResolver.ResolveAsync(userRepository, request, currentUser, cancellationToken);
+        if (result is not Ok)
+            return result;
 
-            return Results.Ok(ProductMapper.ToResponse(product));
-        })
-        .WithName("UpdateProduct")
-        .WithSummary("Updates an existing product.")
-        .WithDescription("Accessible by Admin and Seller roles. Admin can modify SellerId; Seller can update only their own products.")
-        .Produces<ProductResponse>(StatusCodes.Status200OK)
-        .Produces(StatusCodes.Status400BadRequest)
-        .Produces(StatusCodes.Status401Unauthorized)
-        .Produces(StatusCodes.Status403Forbidden)
-        .Produces(StatusCodes.Status404NotFound)
-        .WithOpenApi();
+        var roleClaim = currentUser.FindFirst(ClaimTypes.Role)?.Value;
+        var userIdClaim = currentUser.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-        // DELETE /api/products/{id}
-        group.MapDelete("/{id:int}",
-        [Authorize(Roles = "Admin,Seller")]
-        async (int id,
-               IProductRepository productRepository,
-               IUnitOfWork unitOfWork,
-               ClaimsPrincipal currentUser,
-               IProductCacheService cacheService,
-               CancellationToken cancellationToken) =>
-        {
-            var roleClaim = currentUser.FindFirst(ClaimTypes.Role)?.Value;
-            var userIdClaim = currentUser.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (!int.TryParse(userIdClaim, out var userId))
+            return Results.Unauthorized();
 
-            if (!int.TryParse(userIdClaim, out var userId))
-                return Results.Unauthorized();
+        if (!Enum.TryParse<UserRole>(roleClaim, true, out var role))
+            return Results.Unauthorized();
 
-            if (!Enum.TryParse<UserRole>(roleClaim, true, out var role))
-                return Results.Unauthorized();
+        if (role == UserRole.Seller && product.SellerId != userId)
+            return Results.Forbid();
 
-            var product = await productRepository.GetByIdAsync(id, cancellationToken);
-            if (product is null)
-                return Results.NotFound($"Product with id {id} not found");
+        ProductMapper.UpdateEntity(product, request, seller!);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await cacheService.InvalidateOnSaleCacheAsync(cancellationToken);
 
-            if (role == UserRole.Seller && product.SellerId != userId)
-                return Results.Forbid();
+        return Results.Ok(ProductMapper.ToResponse(product));
+    }
 
-            await productRepository.DeleteAsync(product, cancellationToken);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+    /// <summary>
+    /// Deletes a product by its ID. Accessible by Admin and Seller roles.
+    /// Seller can delete only their own products.
+    /// </summary>
+    /// <param name="id">ID of the product to delete.</param>
+    /// <param name="productRepository">Repository to access products.</param>
+    /// <param name="unitOfWork">Unit of work to save changes.</param>
+    /// <param name="currentUser">Current authenticated user.</param>
+    /// <param name="cacheService">Cache service for on-sale cache.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>204 NoContent or error.</returns>
+    private static async Task<IResult> DeleteProduct(
+        int id,
+        IProductRepository productRepository,
+        IUnitOfWork unitOfWork,
+        ClaimsPrincipal currentUser,
+        IProductCacheService cacheService,
+        CancellationToken cancellationToken)
+    {
+        var roleClaim = currentUser.FindFirst(ClaimTypes.Role)?.Value;
+        var userIdClaim = currentUser.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
-            await cacheService.InvalidateOnSaleCacheAsync(cancellationToken);
+        if (!int.TryParse(userIdClaim, out var userId))
+            return Results.Unauthorized();
 
-            return Results.NoContent();
-        })
-        .WithName("DeleteProduct")
-        .WithSummary("Deletes a product by its ID.")
-        .WithDescription("Accessible by Admin and Seller roles. Seller can only delete their own products.")
-        .Produces(StatusCodes.Status204NoContent)
-        .Produces(StatusCodes.Status401Unauthorized)
-        .Produces(StatusCodes.Status403Forbidden)
-        .Produces(StatusCodes.Status404NotFound)
-        .WithOpenApi();
+        if (!Enum.TryParse<UserRole>(roleClaim, true, out var role))
+            return Results.Unauthorized();
 
-        group.MapGet("/on-sale", async (IProductRepository productRepository, IProductCacheService cacheService, CancellationToken cancellationToken) =>
-        {
-            var cached = await cacheService.GetOnSaleProductsAsync(cancellationToken);
-            if (cached is not null) return Results.Ok(cached);
+        var product = await productRepository.GetByIdAsync(id, cancellationToken);
+        if (product is null)
+            return Results.NotFound($"Product with id {id} not found");
 
-            var onSaleProducts = await productRepository.GetOnSaleProductsAsync(cancellationToken);
-            if (onSaleProducts == null || !onSaleProducts.Any())
-                return Results.NotFound("No products on sale");
+        if (role == UserRole.Seller && product.SellerId != userId)
+            return Results.Forbid();
 
-            var responseProducts = onSaleProducts.Select(ProductMapper.ToResponse).ToList();
-            await cacheService.SetOnSaleProductsAsync(responseProducts, cancellationToken);
+        await productRepository.DeleteAsync(product, cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await cacheService.InvalidateOnSaleCacheAsync(cancellationToken);
 
-            return Results.Ok(responseProducts);
-        })
-        .WithName("GetProductsOnSale")
-        .WithSummary("Returns products on sale (OnSale = true), cached in Redis")
-        .Produces<List<ProductResponse>>(StatusCodes.Status200OK)
-        .Produces(StatusCodes.Status404NotFound)
-        .WithOpenApi();
+        return Results.NoContent();
+    }
+
+    /// <summary>
+    /// Returns products that are on sale (OnSale = true), cached in Redis.
+    /// </summary>
+    /// <param name="productRepository">Repository to access products.</param>
+    /// <param name="cacheService">Cache service for on-sale products.</param>
+    /// <param name="cancellationToken">Cancellation token.</param>
+    /// <returns>200 OK with list of <see cref="ProductResponse"/> or 404 if none.</returns>
+    private static async Task<IResult> GetProductsOnSale(
+        IProductRepository productRepository,
+        IProductCacheService cacheService,
+        CancellationToken cancellationToken)
+    {
+        var cached = await cacheService.GetOnSaleProductsAsync(cancellationToken);
+        if (cached is not null)
+            return Results.Ok(cached);
+
+        var onSaleProducts = await productRepository.GetOnSaleProductsAsync(cancellationToken);
+        if (onSaleProducts == null || !onSaleProducts.Any())
+            return Results.NotFound("No products on sale");
+
+        var responseProducts = onSaleProducts.Select(ProductMapper.ToResponse).ToList();
+        await cacheService.SetOnSaleProductsAsync(responseProducts, cancellationToken);
+
+        return Results.Ok(responseProducts);
     }
 }

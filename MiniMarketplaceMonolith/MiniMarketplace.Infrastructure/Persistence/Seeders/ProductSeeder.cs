@@ -14,7 +14,7 @@ public static class ProductSeeder
         IUnitOfWork unitOfWork,
         string seedFilePath)
     {
-        if ((await productRepository.FindAsync(p => true)).Any()) return;
+        if ((await productRepository.FindAsync(p => true, default)).Any()) return;
 
         var json = await File.ReadAllTextAsync(seedFilePath);
         var productsSeed = JsonSerializer.Deserialize<List<ProductSeed>>(json);
@@ -23,7 +23,7 @@ public static class ProductSeeder
 
         foreach (var p in productsSeed)
         {
-            var seller = await userRepository.GetByIdAsync(p.SellerId);
+            var seller = await userRepository.GetByIdAsync(p.SellerId, default);
             if (seller is null || seller.Role != UserRole.Seller)
             {
                 Console.WriteLine($"Seller with id {p.SellerId} not found or not a seller. Skipping product {p.Name}.");
@@ -42,9 +42,9 @@ public static class ProductSeeder
                 Seller = seller
             };
 
-            await productRepository.AddAsync(product);
+            await productRepository.AddAsync(product, default);
         }
 
-        await unitOfWork.SaveChangesAsync();
+        await unitOfWork.SaveChangesAsync(default);
     }
 }

@@ -206,7 +206,10 @@ public class OrdersController(IOrderService orderService, IUserRepository userRe
         }
         catch (NotFoundException ex)
         {
-            return NotFound(ex.Message);
+            return NotFound(new ErrorResponse
+            {
+                Message = ex.Message
+            });
         }
     }
 }
