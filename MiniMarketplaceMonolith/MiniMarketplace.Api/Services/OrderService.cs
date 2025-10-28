@@ -58,7 +58,7 @@ public class OrderService(
         if (!isAdmin && !isOwner) return OrderCancelResult.Forbidden;
 
         if (order.Status == OrderStatus.Cancelled) return OrderCancelResult.AlreadyCancelled;
-        if (order.Status == OrderStatus.Completed) return OrderCancelResult.AlreadyCompleted;
+        if (order.Status == OrderStatus.Delivered) return OrderCancelResult.AlreadyCompleted;
 
         order.Status = OrderStatus.Cancelled;
         await orderRepository.UpdateAsync(order, cancellationToken);
@@ -153,5 +153,14 @@ public class OrderService(
             await unitOfWork.RollbackTransactionAsync(cancellationToken);
             throw;
         }
+    }
+
+    public async Task UpdateOrderStatusAsync(int orderId, OrderStatus newStatus, CancellationToken cancellationToken)
+    {
+        var order = await orderRepository.GetByIdAsync(orderId, cancellationToken) ?? throw new NotFoundException(string.Format(OrderMessages.OrderNotFound, orderId));
+        if (order.Status == newStatus) return;
+        order.Status = newStatus;
+        await orderRepository.UpdateAsync(order, cancellationToken);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
     }
 }

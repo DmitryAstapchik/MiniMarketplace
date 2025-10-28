@@ -1,10 +1,11 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MiniMarketplace.Api.Constants;
-using MiniMarketplace.Api.DTOs.Orders;
 using MiniMarketplace.Api.DTOs.Common;
+using MiniMarketplace.Api.DTOs.Orders;
 using MiniMarketplace.Api.Exceptions;
 using MiniMarketplace.Api.Services;
+using MiniMarketplace.Domain.Enums;
 using MiniMarketplace.Domain.Interfaces;
 using System.Security.Claims;
 using static MiniMarketplace.Api.Services.OrderService;
@@ -178,6 +179,37 @@ public class OrdersController(IOrderService orderService, IUserRepository userRe
         catch (BadRequestException ex)
         {
             return BadRequest(new ErrorResponse { Message = ex.Message });
+        }
+    }
+
+    /// <summary>
+    /// Updates the status of an existing order. Only administrators are allowed to perform this action.
+    /// </summary>
+    /// <param name="id">The unique identifier of the order to update.</param>
+    /// <param name="newStatus">The new status to set for the order. Valid values: <see cref="OrderStatus.Pending"/>, <see cref="OrderStatus.Paid"/>, <see cref="OrderStatus.Delivered"/>, <see cref="OrderStatus.Cancelled"/>.</param>
+    /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
+    /// <returns>
+    /// Returns <see cref="NoContentResult"/> if the status was successfully updated.
+    /// Returns <see cref="NotFoundObjectResult"/> if the order with the specified ID does not exist.
+    /// </returns>
+    /// <remarks>
+    /// This endpoint is restricted to users in the "Admin" role.  
+    /// The <paramref name="newStatus"/> value must be a valid <see cref="OrderStatus"/> enum value; otherwise, the request will fail with a 400 Bad Request (handled automatically by model binding).  
+    /// </remarks>
+    [HttpPut("{id:int}/status")]
+    [Authorize(Roles = "Admin")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> UpdateOrderStatus(int id, [FromBody] OrderStatus newStatus, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await orderService.UpdateOrderStatusAsync(id, newStatus, cancellationToken);
+            return NoContent();
+        }
+        catch (NotFoundException ex)
+        {
+            return NotFound(ex.Message);
         }
     }
 }
