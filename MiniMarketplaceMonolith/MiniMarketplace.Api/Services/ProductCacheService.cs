@@ -4,40 +4,34 @@ using System.Text.Json;
 
 namespace MiniMarketplace.Api.Services;
 
-public class ProductCacheService : IProductCacheService
+public class ProductCacheService(IDistributedCache cache) : IProductCacheService
 {
-    private readonly IDistributedCache _cache;
     private const string OnSaleKey = "products_on_sale";
-
-    public ProductCacheService(IDistributedCache cache)
-    {
-        _cache = cache;
-    }
 
     private static string GetCacheKey(string? tenantId)
     {
         return string.IsNullOrWhiteSpace(tenantId) ? OnSaleKey : $"{tenantId}:{OnSaleKey}";
     }
 
-    public async Task<List<ProductResponse>?> GetOnSaleProductsAsync(CancellationToken cancellationToken, string? tenantId = null)
+    public async Task<IReadOnlyList<ProductResponse>?> GetOnSaleProductsAsync(CancellationToken cancellationToken, string? tenantId = null)
     {
         var cacheKey = GetCacheKey(tenantId);
-        var cachedData = await _cache.GetStringAsync(cacheKey, cancellationToken);
+        var cachedData = await cache.GetStringAsync(cacheKey, cancellationToken);
 
         if (string.IsNullOrEmpty(cachedData)) return null;
 
         try
         {
-            return JsonSerializer.Deserialize<List<ProductResponse>>(cachedData);
+            return JsonSerializer.Deserialize<IReadOnlyList<ProductResponse>>(cachedData);
         }
         catch
         {
-            await _cache.RemoveAsync(cacheKey, cancellationToken);
+            await cache.RemoveAsync(cacheKey, cancellationToken);
             return null;
         }
     }
 
-    public async Task SetOnSaleProductsAsync(List<ProductResponse> products, CancellationToken cancellationToken, string? tenantId = null)
+    public async Task SetOnSaleProductsAsync(IEnumerable<ProductResponse> products, CancellationToken cancellationToken, string? tenantId = null)
     {
         var cacheKey = GetCacheKey(tenantId);
         var serializedData = JsonSerializer.Serialize(products);
@@ -47,12 +41,12 @@ public class ProductCacheService : IProductCacheService
             AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30)
         };
 
-        await _cache.SetStringAsync(cacheKey, serializedData, options, cancellationToken);
+        await cache.SetStringAsync(cacheKey, serializedData, options, cancellationToken);
     }
 
     public async Task InvalidateOnSaleCacheAsync(CancellationToken cancellationToken, string? tenantId = null)
     {
         var cacheKey = GetCacheKey(tenantId);
-        await _cache.RemoveAsync(cacheKey, cancellationToken);
+        await cache.RemoveAsync(cacheKey, cancellationToken);
     }
 }

@@ -53,7 +53,7 @@ var orderItemsFilePath = Path.Combine(AppContext.BaseDirectory, "Seeds", "orderI
 
 try
 {
-    await unitOfWork.BeginTransactionAsync();
+    await unitOfWork.BeginTransactionAsync(default);
 
     if (environment == "Development")
     {
@@ -62,11 +62,11 @@ try
     await ProductSeeder.SeedAsync(productRepository, userRepository, unitOfWork, productsFilePath);
     await OrderSeeder.SeedAsync(userRepository, orderRepository, productRepository, unitOfWork, ordersFilePath, orderItemsFilePath);
 
-    await unitOfWork.CommitTransactionAsync();
+    await unitOfWork.CommitTransactionAsync(default);
     Console.WriteLine("Database seedings completed.");
 }
 catch (Exception)
 {
-    await unitOfWork.RollbackTransactionAsync();
+    await unitOfWork.RollbackTransactionAsync(default);
     throw;
 }

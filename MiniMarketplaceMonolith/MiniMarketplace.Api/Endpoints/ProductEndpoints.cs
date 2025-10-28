@@ -224,7 +224,7 @@ public static class ProductEndpoints
         if (onSaleProducts == null || !onSaleProducts.Any())
             return Results.NotFound("No products on sale");
 
-        var responseProducts = onSaleProducts.Select(ProductMapper.ToResponse).ToList();
+        var responseProducts = onSaleProducts.Select(ProductMapper.ToResponse);
         await cacheService.SetOnSaleProductsAsync(responseProducts, cancellationToken);
 
         return Results.Ok(responseProducts);
