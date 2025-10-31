@@ -5,6 +5,7 @@ using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 using MiniMarketplace.Api.Endpoints;
 using MiniMarketplace.Api.Filters;
+using MiniMarketplace.Api.Middleware;
 using MiniMarketplace.Api.Services;
 using MiniMarketplace.Application.Common;
 using MiniMarketplace.Domain.Interfaces;
@@ -39,6 +40,7 @@ builder.Services.AddControllers(options =>
     {
         options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
+
 builder.Services.Configure<ApiBehaviorOptions>(options =>
 {
     options.SuppressModelStateInvalidFilter = true;
@@ -152,6 +154,8 @@ if (app.Environment.IsDevelopment())
         c.OAuthUsePkce();
     });
 }
+
+app.UseMiddleware<ErrorHandlingMiddleware>();
 
 app.UseHttpsRedirection();
 
