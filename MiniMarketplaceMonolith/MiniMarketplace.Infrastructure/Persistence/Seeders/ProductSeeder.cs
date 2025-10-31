@@ -38,13 +38,21 @@ public static class ProductSeeder
                 Price = p.Price,
                 Stock = p.Stock,
                 OnSale = p.OnSale,
-                SellerId = seller.Id,
-                Seller = seller
+                SellerId = seller.Id
             };
 
             await productRepository.AddAsync(product, default);
         }
 
         await unitOfWork.SaveChangesAsync(default);
+
+        // Reset the identity sequence
+        await unitOfWork.ExecuteSqlRawAsync(@"
+            SELECT setval(
+                pg_get_serial_sequence('""Products""', 'Id'),
+                (SELECT COALESCE(MAX(""Id""), 0) FROM ""Products""),
+                true
+            );
+        ", default);
     }
 }

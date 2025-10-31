@@ -107,6 +107,7 @@ public static class ProductEndpoints
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await cacheService.InvalidateOnSaleCacheAsync(cancellationToken);
 
+        product.Seller = seller;
         return Results.Created($"/api/products/{product.Id}", ProductMapper.ToResponse(product));
     }
 
@@ -151,6 +152,7 @@ public static class ProductEndpoints
             throw new ForbiddenException(ProductMessages.ForbiddenSeller);
 
         ProductMapper.UpdateEntity(product, request, seller!);
+        await productRepository.UpdateAsync(product, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         await cacheService.InvalidateOnSaleCacheAsync(cancellationToken);
 

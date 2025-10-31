@@ -45,5 +45,14 @@ public static class UserSeeder
         }
 
         await unitOfWork.SaveChangesAsync(default);
+
+        // Reset the identity sequence
+        await unitOfWork.ExecuteSqlRawAsync(@"
+            SELECT setval(
+                pg_get_serial_sequence('""Users""', 'Id'),
+                (SELECT COALESCE(MAX(""Id""), 0) FROM ""Users""),
+                true
+            );
+        ", default);
     }
 }

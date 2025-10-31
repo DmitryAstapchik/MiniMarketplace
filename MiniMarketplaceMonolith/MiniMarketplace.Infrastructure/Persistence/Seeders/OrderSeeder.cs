@@ -29,10 +29,10 @@ public static class OrderSeeder
         if ((await orderRepository.FindAsync(o => true, default)).Any()) return;
 
         var ordersJson = await File.ReadAllTextAsync(ordersFilePath);
-        var ordersSeed = JsonSerializer.Deserialize<List<OrderSeed>>(ordersJson, options) ?? new List<OrderSeed>();
+        var ordersSeed = JsonSerializer.Deserialize<List<OrderSeed>>(ordersJson, options) ?? [];
 
         var itemsJson = await File.ReadAllTextAsync(orderItemsFilePath);
-        var itemsSeed = JsonSerializer.Deserialize<List<OrderItemSeed>>(itemsJson, options) ?? new List<OrderItemSeed>();
+        var itemsSeed = JsonSerializer.Deserialize<List<OrderItemSeed>>(itemsJson, options) ?? [];
 
         var usersDict = await userRepository
             .GetQueryable()
@@ -54,7 +54,6 @@ public static class OrderSeeder
             {
                 Id = o.Id,
                 UserId = user.Id,
-                User = user,
                 TotalAmount = o.TotalAmount,
                 Status = o.Status
             };
@@ -72,9 +71,7 @@ public static class OrderSeeder
                 var item = new OrderItem
                 {
                     Id = i.Id,
-                    Order = order,
                     OrderId = order.Id,
-                    Product = product,
                     ProductId = product.Id,
                     Quantity = i.Quantity,
                     UnitPrice = i.UnitPrice
@@ -87,5 +84,22 @@ public static class OrderSeeder
         }
 
         await unitOfWork.SaveChangesAsync(default);
+
+        // Reset the identity sequence
+        await unitOfWork.ExecuteSqlRawAsync(@"
+            SELECT setval(
+                pg_get_serial_sequence('""Orders""', 'Id'),
+                (SELECT COALESCE(MAX(""Id""), 0) FROM ""Orders""),
+                true
+            );
+        ", default);
+
+        await unitOfWork.ExecuteSqlRawAsync(@"
+           SELECT setval(
+                pg_get_serial_sequence('""OrderItems""', 'Id'),
+                (SELECT COALESCE(MAX(""Id""), 0) FROM ""OrderItems""),
+                true
+            );
+        ", default);
     }
 }

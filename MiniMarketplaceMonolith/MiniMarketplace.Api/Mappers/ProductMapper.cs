@@ -26,8 +26,7 @@ public static class ProductMapper
             Price = request.Price,
             Stock = request.Stock,
             OnSale = request.OnSale,
-            SellerId = seller.Id,
-            Seller = seller
+            SellerId = seller.Id
         };
     }
 
