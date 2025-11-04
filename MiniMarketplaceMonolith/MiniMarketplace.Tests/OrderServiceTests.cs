@@ -1,4 +1,6 @@
 ﻿using FluentAssertions;
+using MiniMarketplace.Api.Constants;
+using MiniMarketplace.Api.DTOs.Orders;
 using MiniMarketplace.Api.Exceptions;
 using MiniMarketplace.Api.Services;
 using MiniMarketplace.Domain.Entities;
@@ -263,6 +265,210 @@ public class OrderServiceTests
 
         // Assert
         result.Should().Be(OrderService.OrderCancelResult.Error);
+        await _unitOfWork.Received(1).RollbackTransactionAsync(_cancellationToken);
+    }
+
+    [Fact]
+    public async Task CreateOrderAsync_ShouldThrow_NotFoundException_WhenUserNotFound()
+    {
+        // Arrange
+        _userRepository.GetByIdAsync(Arg.Any<int>(), _cancellationToken).Returns((User?)null);
+
+        var request = new OrderRequest
+        {
+            Items = [new() { ProductId = 1, Quantity = 2 }]
+        };
+
+        // Act
+        var act = async () => await _orderService.CreateOrderAsync(request, 999, _cancellationToken);
+
+        // Assert
+        await act.Should().ThrowAsync<NotFoundException>()
+            .WithMessage(string.Format(OrderMessages.UserNotFound, 999));
+    }
+
+    [Fact]
+    public async Task CreateOrderAsync_ShouldThrow_BadRequestException_WhenNoItems()
+    {
+        // Arrange
+        var user = TestOrdersFactory.GetTestUser();
+        _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
+
+        var request = new OrderRequest { Items = [] };
+
+        // Act
+        var act = async () => await _orderService.CreateOrderAsync(request, user.Id, _cancellationToken);
+
+        // Assert
+        await act.Should().ThrowAsync<BadRequestException>()
+            .WithMessage(OrderMessages.OrderMustHaveItems);
+    }
+
+    [Fact]
+    public async Task CreateOrderAsync_ShouldThrow_NotFoundException_WhenProductNotFound()
+    {
+        // Arrange
+        var user = TestOrdersFactory.GetTestUser();
+        _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
+
+        var request = new OrderRequest
+        {
+            Items = [new() { ProductId = 99, Quantity = 1 }]
+        };
+
+        _productRepository.GetByIdAsync(99, _cancellationToken).Returns((Product?)null);
+
+        // Act
+        var act = async () => await _orderService.CreateOrderAsync(request, user.Id, _cancellationToken);
+
+        // Assert
+        await act.Should().ThrowAsync<NotFoundException>()
+            .WithMessage(string.Format(OrderMessages.ProductNotFound, 99));
+    }
+
+    [Fact]
+    public async Task CreateOrderAsync_ShouldThrow_BadRequestException_WhenNotEnoughStock()
+    {
+        // Arrange
+        var user = TestOrdersFactory.GetTestUser();
+        _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
+
+        var product = new Product
+        {
+            Id = 10,
+            Name = "Phone",
+            Description = "Smartphone",
+            Stock = 1,
+            Price = 100m
+        };
+
+        var request = new OrderRequest
+        {
+            Items = [new() { ProductId = 10, Quantity = 3 }]
+        };
+
+        _productRepository.GetByIdAsync(10, _cancellationToken).Returns(product);
+
+        // Act
+        var act = async () => await _orderService.CreateOrderAsync(request, user.Id, _cancellationToken);
+
+        // Assert
+        await act.Should().ThrowAsync<BadRequestException>()
+            .WithMessage(string.Format(OrderMessages.NotEnoughStock, product.Id, product.Name, request.Items.Single().Quantity));
+    }
+
+    [Fact]
+    public async Task CreateOrderAsync_ShouldCreateOrderSuccessfully()
+    {
+        // Arrange
+        var user = TestOrdersFactory.GetTestUser();
+        var seller = new User { Id = 2, Name = "Seller", Email = default!, PasswordHash = default! };
+
+        var product = new Product
+        {
+            Id = 10,
+            Name = "Keyboard",
+            Description = "Mechanical Keyboard",
+            Price = 50m,
+            Stock = 10,
+            SellerId = seller.Id,
+            Seller = seller
+        };
+
+        var request = new OrderRequest
+        {
+            Items = [new() { ProductId = 10, Quantity = 2 }]
+        };
+
+        _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
+        _productRepository.GetByIdAsync(product.Id, _cancellationToken).Returns(product);
+
+        _orderRepository
+            .When(x => x.AddAsync(Arg.Any<Order>(), _cancellationToken))
+            .Do(callInfo =>
+            {
+                var orderArg = callInfo.Arg<Order>();
+                orderArg.Id = 100;
+            });
+        _orderRepository.GetQueryable()
+            .Returns(new List<Order>
+            {
+                new() {
+                    Id = 100,
+                    User = user,
+                    UserId = user.Id,
+                    Status = OrderStatus.Pending,
+                    TotalAmount = 100m,
+                    Items =
+                    [
+                        new OrderItem
+                        {
+                            ProductId = product.Id,
+                            Product = new Product
+                            {
+                                Id = product.Id,
+                                Name = product.Name,
+                                Description = product.Description,
+                                Price = product.Price,
+                                SellerId = seller.Id,
+                                Seller = seller
+                            },
+                            Quantity = 2,
+                            UnitPrice = product.Price
+                        }
+                    ]
+                }
+            }.AsQueryable().BuildMock());
+
+        // Act
+        var result = await _orderService.CreateOrderAsync(request, user.Id, _cancellationToken);
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Status.Should().Be(OrderStatus.Pending);
+        result.TotalAmount.Should().Be(100m);
+        result.UserId.Should().Be(user.Id);
+        result.UserEmail.Should().Be(user.Email);
+        result.UserName.Should().Be(user.Name);
+
+        result.Items.Should().ContainSingle(i => i.ProductId == 10 && i.Quantity == 2);
+        result.Items.Single().UnitPrice.Should().Be(50m);
+        result.Items.Single().Quantity.Should().Be(2);
+        result.Items.Single().ProductId.Should().Be(10);
+        result.Items.Single().ProductName.Should().Be("Keyboard");
+        result.Items.Single().SellerName.Should().Be("Seller");
+
+        await _productRepository.Received(1)
+            .UpdateAsync(Arg.Is<Product>(p => p.Stock == 8), _cancellationToken);
+
+        await _unitOfWork.Received(1).CommitTransactionAsync(_cancellationToken);
+    }
+
+    [Fact]
+    public async Task CreateOrderAsync_ShouldRollback_WhenExceptionOccurs()
+    {
+        // Arrange
+        var user = TestOrdersFactory.GetTestUser();
+        _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
+
+        var product = new Product { Id = 5, Name = "Mouse", Description = default!, Stock = 5, Price = 20m };
+        _productRepository.GetByIdAsync(product.Id, _cancellationToken).Returns(product);
+
+        var request = new OrderRequest
+        {
+            Items = [new() { ProductId = 5, Quantity = 1 }]
+        };
+
+        _orderRepository.AddAsync(Arg.Any<Order>(), _cancellationToken)
+            .Returns(Task.FromException(new Exception("DB error")));
+
+        // Act
+        var act = async () => await _orderService.CreateOrderAsync(request, user.Id, _cancellationToken);
+
+        // Assert
+        await act.Should().ThrowAsync<Exception>()
+            .WithMessage("DB error");
+
         await _unitOfWork.Received(1).RollbackTransactionAsync(_cancellationToken);
     }
 }
