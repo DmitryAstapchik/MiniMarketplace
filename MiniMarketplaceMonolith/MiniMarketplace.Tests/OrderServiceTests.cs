@@ -1,0 +1,268 @@
+﻿using FluentAssertions;
+using MiniMarketplace.Api.Exceptions;
+using MiniMarketplace.Api.Services;
+using MiniMarketplace.Domain.Entities;
+using MiniMarketplace.Domain.Enums;
+using MiniMarketplace.Domain.Interfaces;
+using MockQueryable.NSubstitute;
+using NSubstitute;
+
+
+namespace MiniMarketplace.Tests;
+public class OrderServiceTests
+{
+    private readonly IOrderRepository _orderRepository = Substitute.For<IOrderRepository>();
+    private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
+    private readonly IProductRepository _productRepository = Substitute.For<IProductRepository>();
+    private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly CancellationToken _cancellationToken = CancellationToken.None;
+    private readonly OrderService _orderService;
+
+    public OrderServiceTests()
+    {
+        _orderService = new OrderService(_orderRepository, _userRepository, _productRepository, _unitOfWork);
+    }
+
+    [Fact]
+    public async Task GetOrdersByUserIdAsync_ShouldReturnOrdersOnlyForGivenUser()
+    {
+        // Arrange
+        var testOrders = TestOrdersFactory.GetTestOrders();
+        var mockOrders = testOrders.BuildMock();
+        _orderRepository.GetQueryable().Returns(mockOrders);
+
+        // Act
+        var resultOrders = await _orderService.GetOrdersByUserIdAsync(1, _cancellationToken);
+
+        // Assert
+        resultOrders.Should().NotBeNull();
+        resultOrders.Should().HaveCount(2);
+
+        resultOrders.Should().OnlyContain(o => o.UserId == 1);
+
+        var firstOrder = resultOrders.Single(o => o.Id == 1);
+        firstOrder.UserId.Should().Be(1);
+        firstOrder.Items.Should().ContainSingle();
+        firstOrder.Items.Single().ProductId.Should().Be(1);
+
+        var secondOrder = resultOrders.Single(o => o.Id == 2);
+        secondOrder.UserId.Should().Be(1);
+        secondOrder.Items.Should().ContainSingle();
+        secondOrder.Items.Single().ProductId.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task GetOrdersByUserIdAsync_ShouldReturnEmpty_WhenUserHasNoOrders()
+    {
+        // Arrange
+        var testOrders = TestOrdersFactory.GetTestOrders();
+        var mockOrders = testOrders.BuildMock();
+        _orderRepository.GetQueryable().Returns(mockOrders);
+
+        // Act
+        var result = await _orderService.GetOrdersByUserIdAsync(999, _cancellationToken);
+
+        // Assert
+        result.Should().NotBeNull();
+        result.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task GetOrderByIdAsync_ShouldReturnOrder_WhenOrderExists()
+    {
+        // Arrange
+        var testOrders = TestOrdersFactory.GetTestOrders();
+        var mockOrders = testOrders.BuildMock();
+        _orderRepository.GetQueryable().Returns(mockOrders);
+
+        // Act
+        var resultOrder = await _orderService.GetOrderByIdAsync(3, _cancellationToken);
+
+        // Assert
+        resultOrder.Should().NotBeNull();
+        resultOrder.Id.Should().Be(3);
+        resultOrder.UserId.Should().Be(2);
+        resultOrder.Items.Should().ContainSingle();
+        resultOrder.Items.Single().ProductId.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task GetOrderByIdAsync_ShouldReturnNull_WhenOrderDoesNotExist()
+    {
+        // Arrange
+        var testOrders = TestOrdersFactory.GetTestOrders();
+        var mockOrders = testOrders.BuildMock();
+        _orderRepository.GetQueryable().Returns(mockOrders);
+
+        // Act
+        var result = await _orderService.GetOrderByIdAsync(999, _cancellationToken);
+
+        // Assert
+        result.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task UpdateOrderStatusAsync_ShouldUpdateStatus_WhenOrderExists()
+    {
+        // Arrange
+        var order = new Order { Id = 1, Status = OrderStatus.Pending };
+        _orderRepository.GetByIdAsync(1, Arg.Any<CancellationToken>()).Returns(order);
+
+        // Act
+        await _orderService.UpdateOrderStatusAsync(1, OrderStatus.Delivered, _cancellationToken);
+
+        // Assert
+        order.Status.Should().Be(OrderStatus.Delivered);
+        await _orderRepository.Received(1).UpdateAsync(order, Arg.Any<CancellationToken>());
+        await _unitOfWork.Received(1).SaveChangesAsync(Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task UpdateOrderStatusAsync_ShouldThrowNotFoundException_WhenOrderDoesNotExist()
+    {
+        // Arrange
+        _orderRepository.GetByIdAsync(999, Arg.Any<CancellationToken>()).Returns((Order?)null);
+
+        // Act
+        var act = async () => await _orderService.UpdateOrderStatusAsync(999, OrderStatus.Delivered, _cancellationToken);
+
+        // Assert
+        await act.Should().ThrowAsync<NotFoundException>();
+    }
+
+    [Fact]
+    public async Task CancelOrderAsync_ShouldReturnForbidden_WhenUserNotFound()
+    {
+        // Arrange
+        _userRepository.GetByIdAsync(Arg.Any<int>(), _cancellationToken).Returns((User?)null);
+
+        // Act
+        var result = await _orderService.CancelOrderAsync(1, 99, _cancellationToken);
+
+        // Assert
+        result.Should().Be(OrderService.OrderCancelResult.Forbidden);
+    }
+
+    [Fact]
+    public async Task CancelOrderAsync_ShouldReturnNotFound_WhenOrderNotFound()
+    {
+        // Arrange
+        var user = TestOrdersFactory.GetTestUser();
+        _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
+
+        var emptyOrders = new List<Order>().AsQueryable().BuildMock();
+        _orderRepository.GetQueryable().Returns(emptyOrders);
+
+        // Act
+        var result = await _orderService.CancelOrderAsync(999, user.Id, _cancellationToken);
+
+        // Assert
+        result.Should().Be(OrderService.OrderCancelResult.NotFound);
+    }
+
+    [Fact]
+    public async Task CancelOrderAsync_ShouldReturnForbidden_WhenUserIsNotOwnerOrAdmin()
+    {
+        // Arrange
+        var user = TestOrdersFactory.GetTestUser();
+        var order = TestOrdersFactory.GetTestOrder(default);
+
+        _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
+        _orderRepository.GetQueryable().Returns(new List<Order> { order }.AsQueryable().BuildMock());
+
+        // Act
+        var result = await _orderService.CancelOrderAsync(order.Id, user.Id + 1, _cancellationToken);
+
+        // Assert
+        result.Should().Be(OrderService.OrderCancelResult.Forbidden);
+    }
+
+    [Fact]
+    public async Task CancelOrderAsync_ShouldReturnAlreadyCancelled_WhenOrderAlreadyCancelled()
+    {
+        // Arrange
+        var user = TestOrdersFactory.GetTestUser();
+        var order = TestOrdersFactory.GetTestOrder(OrderStatus.Cancelled);
+
+        _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
+        _orderRepository.GetQueryable().Returns(new List<Order> { order }.AsQueryable().BuildMock());
+
+        // Act
+        var result = await _orderService.CancelOrderAsync(order.Id, user.Id, _cancellationToken);
+
+        // Assert
+        result.Should().Be(OrderService.OrderCancelResult.AlreadyCancelled);
+    }
+
+    [Fact]
+    public async Task CancelOrderAsync_ShouldReturnAlreadyDelivered_WhenOrderAlreadyDelivered()
+    {
+        // Arrange
+        var user = TestOrdersFactory.GetTestUser();
+        var order = TestOrdersFactory.GetTestOrder(OrderStatus.Delivered);
+
+        _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
+        _orderRepository.GetQueryable().Returns(new List<Order> { order }.AsQueryable().BuildMock());
+
+        // Act
+        var result = await _orderService.CancelOrderAsync(order.Id, user.Id, _cancellationToken);
+
+        // Assert
+        result.Should().Be(OrderService.OrderCancelResult.AlreadyDelivered);
+    }
+
+    [Fact]
+    public async Task CancelOrderAsync_ShouldReturnSuccess_WhenOrderCancelledSuccessfully()
+    {
+        // Arrange
+        var user = TestOrdersFactory.GetTestUser();
+        var product = new Product { Id = 100, Stock = 10, Name = default!, Description = default! };
+        var order = new Order
+        {
+            Id = 10,
+            UserId = 1,
+            Items = [new() { ProductId = 100, Product = product, Quantity = 2 }]
+        };
+
+        _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
+        _orderRepository.GetQueryable().Returns(new List<Order> { order }.AsQueryable().BuildMock());
+
+        // Act
+        var result = await _orderService.CancelOrderAsync(order.Id, user.Id, _cancellationToken);
+
+        // Assert
+        result.Should().Be(OrderService.OrderCancelResult.Success);
+
+        await _productRepository.Received(1).UpdateAsync(Arg.Is<Product>(p => p.Stock == 12), _cancellationToken);
+        await _orderRepository.Received(1).UpdateAsync(Arg.Is<Order>(o => o.Status == OrderStatus.Cancelled), _cancellationToken);
+        await _unitOfWork.Received(1).CommitTransactionAsync(_cancellationToken);
+    }
+
+    [Fact]
+    public async Task CancelOrderAsync_ShouldReturnError_WhenExceptionOccurs()
+    {
+        // Arrange
+        var user = TestOrdersFactory.GetTestUser();
+        var product = new Product { Id = 10, Stock = 5, Description = default!, Name = default! };
+        var order = new Order
+        {
+            Id = 5,
+            UserId = 1,
+            Items = [new() { Product = product, Quantity = 1 }]
+        };
+
+        _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
+        _orderRepository.GetQueryable().Returns(new List<Order> { order }.AsQueryable().BuildMock());
+
+        _productRepository
+            .When(x => x.UpdateAsync(Arg.Any<Product>(), _cancellationToken))
+            .Do(_ => throw new Exception("DB error"));
+
+        // Act
+        var result = await _orderService.CancelOrderAsync(order.Id, user.Id, _cancellationToken);
+
+        // Assert
+        result.Should().Be(OrderService.OrderCancelResult.Error);
+        await _unitOfWork.Received(1).RollbackTransactionAsync(_cancellationToken);
+    }
+}

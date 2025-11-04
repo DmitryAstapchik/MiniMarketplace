@@ -31,7 +31,7 @@ public class OrderService(
             .GetQueryable()
             .Where(o => o.UserId == userId)
             .Select(OrderMapper.ToDtoExpression)
-            .ToListAsync(cancellationToken: cancellationToken);
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<OrderResponse?> GetOrderByIdAsync(int orderId, CancellationToken cancellationToken)
@@ -40,7 +40,7 @@ public class OrderService(
             .GetQueryable()
             .Where(o => o.Id == orderId)
             .Select(OrderMapper.ToDtoExpression)
-            .SingleOrDefaultAsync(cancellationToken: cancellationToken);
+            .SingleOrDefaultAsync(cancellationToken);
     }
 
     public async Task<OrderCancelResult> CancelOrderAsync(int orderId, int currentUserId, CancellationToken cancellationToken)
