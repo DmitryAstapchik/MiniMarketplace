@@ -3,7 +3,7 @@ using MiniMarketplace.Domain.Enums;
 
 namespace MiniMarketplace.Tests;
 
-public static class TestOrdersFactory
+public static class TestDataFactory
 {
     public static IQueryable<Order> GetTestOrders()
     {

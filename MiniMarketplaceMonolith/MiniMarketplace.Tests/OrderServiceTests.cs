@@ -9,8 +9,8 @@ using MiniMarketplace.Domain.Interfaces;
 using MockQueryable.NSubstitute;
 using NSubstitute;
 
-
 namespace MiniMarketplace.Tests;
+
 public class OrderServiceTests
 {
     private readonly IOrderRepository _orderRepository = Substitute.For<IOrderRepository>();
@@ -29,7 +29,7 @@ public class OrderServiceTests
     public async Task GetOrdersByUserIdAsync_ShouldReturnOrdersOnlyForGivenUser()
     {
         // Arrange
-        var testOrders = TestOrdersFactory.GetTestOrders();
+        var testOrders = TestDataFactory.GetTestOrders();
         var mockOrders = testOrders.BuildMock();
         _orderRepository.GetQueryable().Returns(mockOrders);
 
@@ -57,7 +57,7 @@ public class OrderServiceTests
     public async Task GetOrdersByUserIdAsync_ShouldReturnEmpty_WhenUserHasNoOrders()
     {
         // Arrange
-        var testOrders = TestOrdersFactory.GetTestOrders();
+        var testOrders = TestDataFactory.GetTestOrders();
         var mockOrders = testOrders.BuildMock();
         _orderRepository.GetQueryable().Returns(mockOrders);
 
@@ -73,7 +73,7 @@ public class OrderServiceTests
     public async Task GetOrderByIdAsync_ShouldReturnOrder_WhenOrderExists()
     {
         // Arrange
-        var testOrders = TestOrdersFactory.GetTestOrders();
+        var testOrders = TestDataFactory.GetTestOrders();
         var mockOrders = testOrders.BuildMock();
         _orderRepository.GetQueryable().Returns(mockOrders);
 
@@ -92,7 +92,7 @@ public class OrderServiceTests
     public async Task GetOrderByIdAsync_ShouldReturnNull_WhenOrderDoesNotExist()
     {
         // Arrange
-        var testOrders = TestOrdersFactory.GetTestOrders();
+        var testOrders = TestDataFactory.GetTestOrders();
         var mockOrders = testOrders.BuildMock();
         _orderRepository.GetQueryable().Returns(mockOrders);
 
@@ -149,7 +149,7 @@ public class OrderServiceTests
     public async Task CancelOrderAsync_ShouldReturnNotFound_WhenOrderNotFound()
     {
         // Arrange
-        var user = TestOrdersFactory.GetTestUser();
+        var user = TestDataFactory.GetTestUser();
         _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
 
         var emptyOrders = new List<Order>().AsQueryable().BuildMock();
@@ -166,8 +166,8 @@ public class OrderServiceTests
     public async Task CancelOrderAsync_ShouldReturnForbidden_WhenUserIsNotOwnerOrAdmin()
     {
         // Arrange
-        var user = TestOrdersFactory.GetTestUser();
-        var order = TestOrdersFactory.GetTestOrder(default);
+        var user = TestDataFactory.GetTestUser();
+        var order = TestDataFactory.GetTestOrder(default);
 
         _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
         _orderRepository.GetQueryable().Returns(new List<Order> { order }.AsQueryable().BuildMock());
@@ -183,8 +183,8 @@ public class OrderServiceTests
     public async Task CancelOrderAsync_ShouldReturnAlreadyCancelled_WhenOrderAlreadyCancelled()
     {
         // Arrange
-        var user = TestOrdersFactory.GetTestUser();
-        var order = TestOrdersFactory.GetTestOrder(OrderStatus.Cancelled);
+        var user = TestDataFactory.GetTestUser();
+        var order = TestDataFactory.GetTestOrder(OrderStatus.Cancelled);
 
         _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
         _orderRepository.GetQueryable().Returns(new List<Order> { order }.AsQueryable().BuildMock());
@@ -200,8 +200,8 @@ public class OrderServiceTests
     public async Task CancelOrderAsync_ShouldReturnAlreadyDelivered_WhenOrderAlreadyDelivered()
     {
         // Arrange
-        var user = TestOrdersFactory.GetTestUser();
-        var order = TestOrdersFactory.GetTestOrder(OrderStatus.Delivered);
+        var user = TestDataFactory.GetTestUser();
+        var order = TestDataFactory.GetTestOrder(OrderStatus.Delivered);
 
         _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
         _orderRepository.GetQueryable().Returns(new List<Order> { order }.AsQueryable().BuildMock());
@@ -217,7 +217,7 @@ public class OrderServiceTests
     public async Task CancelOrderAsync_ShouldReturnSuccess_WhenOrderCancelledSuccessfully()
     {
         // Arrange
-        var user = TestOrdersFactory.GetTestUser();
+        var user = TestDataFactory.GetTestUser();
         var product = new Product { Id = 100, Stock = 10, Name = default!, Description = default! };
         var order = new Order
         {
@@ -244,7 +244,7 @@ public class OrderServiceTests
     public async Task CancelOrderAsync_ShouldReturnError_WhenExceptionOccurs()
     {
         // Arrange
-        var user = TestOrdersFactory.GetTestUser();
+        var user = TestDataFactory.GetTestUser();
         var product = new Product { Id = 10, Stock = 5, Description = default!, Name = default! };
         var order = new Order
         {
@@ -291,7 +291,7 @@ public class OrderServiceTests
     public async Task CreateOrderAsync_ShouldThrow_BadRequestException_WhenNoItems()
     {
         // Arrange
-        var user = TestOrdersFactory.GetTestUser();
+        var user = TestDataFactory.GetTestUser();
         _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
 
         var request = new OrderRequest { Items = [] };
@@ -308,7 +308,7 @@ public class OrderServiceTests
     public async Task CreateOrderAsync_ShouldThrow_NotFoundException_WhenProductNotFound()
     {
         // Arrange
-        var user = TestOrdersFactory.GetTestUser();
+        var user = TestDataFactory.GetTestUser();
         _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
 
         var request = new OrderRequest
@@ -330,7 +330,7 @@ public class OrderServiceTests
     public async Task CreateOrderAsync_ShouldThrow_BadRequestException_WhenNotEnoughStock()
     {
         // Arrange
-        var user = TestOrdersFactory.GetTestUser();
+        var user = TestDataFactory.GetTestUser();
         _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
 
         var product = new Product
@@ -361,7 +361,7 @@ public class OrderServiceTests
     public async Task CreateOrderAsync_ShouldCreateOrderSuccessfully()
     {
         // Arrange
-        var user = TestOrdersFactory.GetTestUser();
+        var user = TestDataFactory.GetTestUser();
         var seller = new User { Id = 2, Name = "Seller", Email = default!, PasswordHash = default! };
 
         var product = new Product
@@ -448,7 +448,7 @@ public class OrderServiceTests
     public async Task CreateOrderAsync_ShouldRollback_WhenExceptionOccurs()
     {
         // Arrange
-        var user = TestOrdersFactory.GetTestUser();
+        var user = TestDataFactory.GetTestUser();
         _userRepository.GetByIdAsync(user.Id, _cancellationToken).Returns(user);
 
         var product = new Product { Id = 5, Name = "Mouse", Description = default!, Stock = 5, Price = 20m };
