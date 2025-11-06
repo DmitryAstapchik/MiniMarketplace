@@ -1,87 +1,79 @@
 using FluentValidation;
 using FluentValidation.AspNetCore;
-using MassTransit;
-using MongoDB.Driver;
 using PaymentService.Configuration;
-using PaymentService.Consumers;
 using PaymentService.Extensions;
 using PaymentService.Mapping;
-using PaymentService.Repositories;
-using PaymentService.Services.Implementations;
-using PaymentService.Services.Interfaces;
 using PaymentService.Validators;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Serilog
+//
+// ──────────────────────────────
+// 🪵 Logging (Serilog)
+// ──────────────────────────────
 builder.Host.UseSerilog((ctx, lc) => lc
-    .WriteTo.Console()
     .ReadFrom.Configuration(ctx.Configuration)
+    .WriteTo.Console()
 );
 
-// Configuration bind
+//
+// ──────────────────────────────
+// ⚙️ Configuration binding
+// ──────────────────────────────
 builder.Services.Configure<MongoDbSettings>(builder.Configuration.GetSection("MongoDB"));
 builder.Services.Configure<RabbitMqSettings>(builder.Configuration.GetSection("RabbitMQ"));
 builder.Services.Configure<PaymentGatewaySettings>(builder.Configuration.GetSection("PaymentGateway"));
 
-// Add services
+//
+// ──────────────────────────────
+// 🧩 Core ASP.NET services
+// ──────────────────────────────
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Services.AddSingleton(sp =>
-{
-    var settings = builder.Configuration.GetSection("MongoDB").Get<MongoDbSettings>() ?? new MongoDbSettings();
-    return new MongoClient(settings.ConnectionString);
-});
-builder.Services.AddScoped<IPaymentRepository, PaymentRepository>();
-
-// AutoMapper
-builder.Services.AddAutoMapper(cfg =>
-{
-    cfg.AddProfile<PaymentMappingProfile>();
-});
-
-// FluentValidation
+//
+// ──────────────────────────────
+// ✅ FluentValidation setup
+// ──────────────────────────────
 builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddValidatorsFromAssemblyContaining<CreatePaymentRequestValidator>();
 
-// Payment & messaging
-builder.Services.AddScoped<IPaymentService, PaymentService.Services.Implementations.PaymentService>();
-builder.Services.AddScoped<IPaymentGateway, StripePaymentGateway>();
-builder.Services.AddScoped<IEventPublisher, RabbitMqEventPublisher>();
+//
+// ──────────────────────────────
+// 🧱 Custom application modules
+// (MongoDB, RabbitMQ, Payment logic)
+// ──────────────────────────────
+builder.Services
+    .AddPaymentPersistence(builder.Configuration) // registers MongoDB client & repository
+    .AddPaymentMessaging(builder.Configuration)   // registers MassTransit & RabbitMQ
+    .AddPaymentServices();                        // registers business services, AutoMapper, etc.
 
-// MassTransit
-var rabbit = builder.Configuration.GetSection("RabbitMQ").Get<RabbitMqSettings>() ?? new RabbitMqSettings();
-builder.Services.AddMassTransit(x =>
-{
-    x.AddConsumer<OrderCreatedConsumer>();
-    x.UsingRabbitMq((context, cfg) =>
-    {
-        cfg.Host(rabbit.Host, "/", h =>
-        {
-            h.Username(rabbit.UserName);
-            h.Password(rabbit.Password);
-        });
-
-        cfg.ReceiveEndpoint("orders.payment", e =>
-        {
-            e.ConfigureConsumer<OrderCreatedConsumer>(context);
-        });
-    });
-});
-
+//
+// ──────────────────────────────
+// 🚀 Build the application
+// ──────────────────────────────
 var app = builder.Build();
 
+//
+// ──────────────────────────────
+// 🌐 HTTP request pipeline
+// ──────────────────────────────
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
+// Log all incoming requests via Serilog middleware
+app.UseSerilogRequestLogging();
+
+// Use custom middlewares (ExceptionHandling, RequestLogging, etc.)
 app.UsePaymentDefaults();
 
+// Map controller routes
 app.MapControllers();
 
+// Run the application
 app.Run();
