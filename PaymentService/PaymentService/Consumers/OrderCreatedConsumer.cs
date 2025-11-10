@@ -13,8 +13,7 @@ public class OrderCreatedConsumer(IPaymentService paymentService) : IConsumer<Or
         {
             OrderId = msg.OrderId,
             UserId = msg.UserId,
-            Amount = msg.Amount,
-            Currency = "USD"
+            Amount = msg.Amount
         };
 
         // payment processing (synchronously within the consumer)

@@ -11,37 +11,34 @@ namespace PaymentService.Services.Implementations;
 
 public class PaymentService(IPaymentRepository repository, IPaymentGateway gateway, IEventPublisher publisher, IMapper mapper) : IPaymentService
 {
-    public async Task<PaymentResponse> CreatePaymentAsync(CreatePaymentRequest request, CancellationToken cancellationToken = default)
+    public async Task<PaymentResponse> CreatePaymentAsync(CreatePaymentRequest request, CancellationToken cancellationToken)
     {
         var payment = new Payment
         {
             OrderId = request.OrderId,
             UserId = request.UserId,
             Amount = request.Amount,
-            Currency = request.Currency,
-            Status = PaymentStatus.Pending,
-            CreatedAt = DateTime.UtcNow
+            Status = PaymentStatus.Pending
         };
 
         // save pending
         await repository.CreateAsync(payment, cancellationToken);
 
         // charge via gateway
-        var (success, _) = await gateway.ChargeAsync(request.Amount, request.Currency, request.PaymentMethod, cancellationToken);
+        var (success, _) = await gateway.ChargeAsync(request.Amount, cancellationToken);
 
         payment.Status = success ? PaymentStatus.Success : PaymentStatus.Failed;
-        payment.ProcessedAt = DateTime.UtcNow;
 
         await repository.UpdateAsync(payment, cancellationToken);
 
         // publish event
-        var evt = new PaymentStatusEvent(payment.OrderId, payment.Id, payment.Status.ToString(), payment.ProcessedAt!.Value);
+        var evt = new PaymentStatusEvent(payment.OrderId, payment.Id, payment.Status.ToString());
         await publisher.PublishPaymentStatusAsync(evt, cancellationToken);
 
         return mapper.Map<PaymentResponse>(payment);
     }
 
-    public async Task<PaymentResponse?> GetByOrderIdAsync(int orderId, CancellationToken cancellationToken = default)
+    public async Task<PaymentResponse?> GetByOrderIdAsync(int orderId, CancellationToken cancellationToken)
     {
         var p = await repository.GetByOrderIdAsync(orderId, cancellationToken);
         return p is null ? null : mapper.Map<PaymentResponse>(p);

@@ -11,22 +11,43 @@ namespace PaymentService.Extensions;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddPaymentPersistence(this IServiceCollection services, IConfiguration config)
+    /// <summary>
+    /// Registers all dependencies required by the PaymentService module.
+    /// </summary>
+    public static IServiceCollection AddPaymentModule(this IServiceCollection services, IConfiguration config)
     {
-        var mongoSettings = config.GetSection("MongoDB").Get<MongoDbSettings>() ?? new MongoDbSettings();
-        services.AddSingleton(mongoSettings);
-        services.AddSingleton<IMongoClient>(sp => new MongoClient(mongoSettings.ConnectionString));
-        services.AddScoped<IPaymentRepository, PaymentRepository>();
+        services
+            .AddPaymentPersistence(config)
+            .AddPaymentMessaging(config)
+            .AddPaymentServices();
+
         return services;
     }
 
-    public static IServiceCollection AddPaymentMessaging(this IServiceCollection services, IConfiguration config)
+    // 🔹 MongoDB persistence layer
+    private static IServiceCollection AddPaymentPersistence(this IServiceCollection services, IConfiguration config)
+    {
+        var mongoSettings = config.GetSection("MongoDB").Get<MongoDbSettings>() ?? new MongoDbSettings();
+        services.AddSingleton(mongoSettings);
+
+        // MongoClient is thread-safe → use Singleton
+        services.AddSingleton<IMongoClient>(_ => new MongoClient(mongoSettings.ConnectionString));
+
+        // Repository is per-request → use Scoped
+        services.AddScoped<IPaymentRepository, PaymentRepository>();
+
+        return services;
+    }
+
+    // 🔹 RabbitMQ + MassTransit setup
+    private static IServiceCollection AddPaymentMessaging(this IServiceCollection services, IConfiguration config)
     {
         var rabbit = config.GetSection("RabbitMQ").Get<RabbitMqSettings>() ?? new RabbitMqSettings();
 
         services.AddMassTransit(x =>
         {
             x.AddConsumer<OrderCreatedConsumer>();
+
             x.UsingRabbitMq((context, cfg) =>
             {
                 cfg.Host(rabbit.Host, "/", h =>
@@ -42,21 +63,22 @@ public static class ServiceCollectionExtensions
             });
         });
 
-        services.AddSingleton<IEventPublisher, RabbitMqEventPublisher>();
+        // Scoped because it depends on MassTransit scoped IPublishEndpoint
+        services.AddScoped<IEventPublisher, RabbitMqEventPublisher>();
 
         return services;
     }
 
-    public static IServiceCollection AddPaymentServices(this IServiceCollection services)
+    // 🔹 Core business logic
+    private static IServiceCollection AddPaymentServices(this IServiceCollection services)
     {
-        services.AddAutoMapper(cfg =>
-        {
-            cfg.AddProfile<PaymentMappingProfile>();
-        });
+        // AutoMapper
+        services.AddAutoMapper(cfg => cfg.AddProfile<PaymentMappingProfile>());
+
+        // Business services
         services.AddScoped<IPaymentService, Services.Implementations.PaymentService>();
         services.AddScoped<IPaymentGateway, StripePaymentGateway>();
-        services.AddScoped<IEventPublisher, RabbitMqEventPublisher>();
-        services.AddScoped<IPaymentRepository, PaymentRepository>();
+
         return services;
     }
 }

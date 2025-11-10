@@ -10,6 +10,5 @@ public class CreatePaymentRequestValidator : AbstractValidator<CreatePaymentRequ
         RuleFor(x => x.OrderId).GreaterThan(0);
         RuleFor(x => x.UserId).GreaterThan(0);
         RuleFor(x => x.Amount).GreaterThan(0);
-        RuleFor(x => x.Currency).NotEmpty();
     }
 }

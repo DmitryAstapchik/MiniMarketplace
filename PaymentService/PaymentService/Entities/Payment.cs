@@ -13,8 +13,5 @@ public class Payment
     public int OrderId { get; set; }
     public int UserId { get; set; }
     public decimal Amount { get; set; }
-    public string Currency { get; set; } = "USD";
     public PaymentStatus Status { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public DateTime? ProcessedAt { get; set; }
 }

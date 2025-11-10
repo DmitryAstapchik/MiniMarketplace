@@ -5,7 +5,7 @@ namespace PaymentService.Services.Implementations;
 public class StripePaymentGateway : IPaymentGateway
 {
     // payment simulation stub
-    public Task<(bool success, string transactionId)> ChargeAsync(decimal amount, string currency, string? method, CancellationToken cancellationToken)
+    public Task<(bool success, string transactionId)> ChargeAsync(decimal amount, CancellationToken cancellationToken)
     {
         // simple imitation
         var success = amount > 0;
