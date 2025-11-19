@@ -1,6 +1,6 @@
 using MassTransit;
-using PaymentService.DTOs.Events;
 using PaymentService.Services.Interfaces;
+using Shared.Messaging.Events;
 
 namespace PaymentService.Consumers;
 

@@ -1,4 +1,5 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using MassTransit;
+using Microsoft.EntityFrameworkCore;
 using MiniMarketplace.Api.Constants;
 using MiniMarketplace.Api.DTOs.Orders;
 using MiniMarketplace.Api.Exceptions;
@@ -6,6 +7,7 @@ using MiniMarketplace.Api.Mappers;
 using MiniMarketplace.Domain.Entities;
 using MiniMarketplace.Domain.Enums;
 using MiniMarketplace.Domain.Interfaces;
+using Shared.Messaging.Events;
 
 namespace MiniMarketplace.Api.Services;
 
@@ -13,7 +15,8 @@ public class OrderService(
     IOrderRepository orderRepository,
     IUserRepository userRepository,
     IProductRepository productRepository,
-    IUnitOfWork unitOfWork) : IOrderService
+    IUnitOfWork unitOfWork,
+    IPublishEndpoint publishEndpoint) : IOrderService
 {
     public enum OrderCancelResult
     {
@@ -161,6 +164,9 @@ public class OrderService(
             await orderRepository.AddAsync(order, cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
             await unitOfWork.CommitTransactionAsync(cancellationToken);
+
+            var orderCreatedEvent = new OrderCreatedEvent(order.Id, order.UserId, order.TotalAmount);
+            await publishEndpoint.Publish(orderCreatedEvent, cancellationToken);
 
             var savedOrder = await orderRepository.GetQueryable()
                 .Include(o => o.User)

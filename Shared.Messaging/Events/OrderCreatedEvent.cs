@@ -1,3 +1,3 @@
-namespace PaymentService.DTOs.Events;
+namespace Shared.Messaging.Events;
 
 public record OrderCreatedEvent(int OrderId, int UserId, decimal Amount);
