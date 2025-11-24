@@ -1,4 +1,5 @@
 ﻿using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.OpenApi;
 using MiniMarketplace.Api.Constants;
 using MiniMarketplace.Api.DTOs.Products;
 using MiniMarketplace.Api.Exceptions;
@@ -26,8 +27,8 @@ public static class ProductEndpoints
              .WithOpenApi();
 
         group.MapGet("/{id:int}", GetProductById)
-             .WithName("GetProductById")
-             .WithOpenApi();
+             .WithName("GetProductById");
+             //.WithOpenApi();
 
         group.MapPost("/", CreateProduct)
              .RequireAuthorization(policy => policy.RequireRole("Admin", "Seller"))
@@ -36,17 +37,17 @@ public static class ProductEndpoints
 
         group.MapPut("/{id:int}", UpdateProduct)
              .RequireAuthorization(policy => policy.RequireRole("Admin", "Seller"))
-             .WithName("UpdateProduct")
-             .WithOpenApi();
+             .WithName("UpdateProduct");
+             //.WithOpenApi();
 
         group.MapDelete("/{id:int}", DeleteProduct)
              .RequireAuthorization(policy => policy.RequireRole("Admin", "Seller"))
-             .WithName("DeleteProduct")
-             .WithOpenApi();
+             .WithName("DeleteProduct");
+            // .WithOpenApi();
 
         group.MapGet("/on-sale", GetProductsOnSale)
-             .WithName("GetProductsOnSale")
-             .WithOpenApi();
+             .WithName("GetProductsOnSale");
+            // .WithOpenApi();
     }
 
     /// <summary>

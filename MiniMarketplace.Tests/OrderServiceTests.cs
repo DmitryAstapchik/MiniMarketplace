@@ -1,4 +1,5 @@
 ﻿using FluentAssertions;
+using MassTransit;
 using MiniMarketplace.Api.Constants;
 using MiniMarketplace.Api.DTOs.Orders;
 using MiniMarketplace.Api.Exceptions;
@@ -17,12 +18,13 @@ public class OrderServiceTests
     private readonly IUserRepository _userRepository = Substitute.For<IUserRepository>();
     private readonly IProductRepository _productRepository = Substitute.For<IProductRepository>();
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
+    private readonly IPublishEndpoint _publishEndpoint = Substitute.For<IPublishEndpoint>();
     private readonly CancellationToken _cancellationToken = CancellationToken.None;
     private readonly OrderService _orderService;
 
     public OrderServiceTests()
     {
-        _orderService = new OrderService(_orderRepository, _userRepository, _productRepository, _unitOfWork);
+        _orderService = new OrderService(_orderRepository, _userRepository, _productRepository, _unitOfWork, _publishEndpoint);
     }
 
     [Fact]

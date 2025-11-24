@@ -1,0 +1,20 @@
+[
+  {
+    "Id": 1,
+    "UserId": 4,
+    "TotalAmount": 180.98,
+    "Status": "Pending"
+  },
+  {
+    "Id": 2,
+    "UserId": 5,
+    "TotalAmount": 179.98,
+    "Status": "Delivered"
+  },
+  {
+    "Id": 3,
+    "UserId": 4,
+    "TotalAmount": 129.99,
+    "Status": "Cancelled"
+  }
+]

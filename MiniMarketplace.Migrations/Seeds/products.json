@@ -1,0 +1,47 @@
+[
+  {
+    "Id": 1,
+    "Name": "Wireless Mouse",
+    "Description": "Ergonomic wireless mouse with USB receiver",
+    "Price": 25.99,
+    "Stock": 100,
+    "SellerId": 1,
+    "OnSale": true
+  },
+  {
+    "Id": 2,
+    "Name": "Mechanical Keyboard",
+    "Description": "RGB backlit mechanical keyboard with blue switches",
+    "Price": 79.99,
+    "Stock": 50,
+    "SellerId": 2,
+    "OnSale": false
+  },
+  {
+    "Id": 3,
+    "Name": "Noise Cancelling Headphones",
+    "Description": "Over-ear Bluetooth headphones with active noise cancellation",
+    "Price": 129.99,
+    "Stock": 30,
+    "SellerId": 1,
+    "OnSale": true
+  },
+  {
+    "Id": 4,
+    "Name": "Laptop Stand",
+    "Description": "Adjustable aluminum laptop stand for desk",
+    "Price": 39.50,
+    "Stock": 75,
+    "SellerId": 3,
+    "OnSale": false
+  },
+  {
+    "Id": 5,
+    "Name": "USB-C Hub",
+    "Description": "Multiport USB-C hub with HDMI, USB-A, and SD card reader",
+    "Price": 49.99,
+    "Stock": 60,
+    "SellerId": 2,
+    "OnSale": true
+  }
+]

@@ -1,0 +1,44 @@
+[
+  {
+    "Id": 1,
+    "Email": "seller1@test.com",
+    "Password": "seller1password",
+    "Name": "Seller One",
+    "Role": "Seller"
+  },
+  {
+    "Id": 2,
+    "Email": "seller2@test.com",
+    "Password": "seller2password",
+    "Name": "Seller Two",
+    "Role": "Seller"
+  },
+  {
+    "Id": 3,
+    "Email": "seller3@test.com",
+    "Password": "seller3password",
+    "Name": "Seller Three",
+    "Role": "Seller"
+  },
+  {
+    "Id": 4,
+    "Email": "user1@test.com",
+    "Password": "user1password",
+    "Name": "User One",
+    "Role": "Customer"
+  },
+  {
+    "Id": 5,
+    "Email": "user2@test.com",
+    "Password": "user2password",
+    "Name": "User Two",
+    "Role": "Customer"
+  },
+  {
+    "Id": 6,
+    "Email": "admin@test.com",
+    "Password": "adminpassword",
+    "Name": "Administrator",
+    "Role": "Admin"
+  }
+]
