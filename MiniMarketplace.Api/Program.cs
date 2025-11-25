@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using MiniMarketplace.Api.Endpoints;
 using MiniMarketplace.Api.Filters;
 using MiniMarketplace.Api.Middleware;
@@ -112,19 +112,28 @@ if (builder.Environment.IsDevelopment())
             }
         });
 
-        c.AddSecurityRequirement(new OpenApiSecurityRequirement
+        // c.AddSecurityRequirement(new OpenApiSecurityRequirement
+        // {
+        //     {
+        //         new OpenApiSecurityScheme
+        //         {
+        //             Reference = new OpenApiReference
+        //             {
+        //                 Type = ReferenceType.SecurityScheme,
+        //                 Id   = "Bearer"
+        //             }
+        //         },
+        //         Array.Empty<string>()
+        //     }
+        // });
+
+        c.AddSecurityRequirement(doc =>
         {
-            {
-                new OpenApiSecurityScheme
-                {
-                    Reference = new OpenApiReference
-                    {
-                        Type = ReferenceType.SecurityScheme,
-                        Id   = "Bearer"
-                    }
-                },
-                Array.Empty<string>()
-            }
+            var req = new OpenApiSecurityRequirement();
+            var bearerRef = new OpenApiSecuritySchemeReference("Bearer");
+
+            req.Add(bearerRef, []);
+            return req;
         });
 
         var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
