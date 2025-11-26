@@ -1,52 +1,140 @@
-# =========================
-# Visual Studio / .NET
-# =========================
-.vs/
+############################
+# Build artifacts
+############################
 bin/
 obj/
+out/
+Debug/
+Release/
+x64/
+x86/
+[Aa]rtifacts/
+
+############################
+# Visual Studio
+############################
+.vs/
 *.user
-*.suo
 *.userosscache
-*.sln.docstates
+*.suo
+*.cache
+*.dbmdl
+*.opendb
+*.VC.db
+*.vcxproj.*.user
+*.psess
+*.vsp
+*.vspscc
+*_i.c
+*_p.c
+*_h.h
+*.pdb
+*.cachefile
+*.ncb
+*.sdf
+*.cache
+*.log
 
-# =========================
-# Rider
-# =========================
+############################
+# Visual Studio Code
+############################
+# Игнорируем настройки редактора, но можно оставить отдельные настройки
+.vscode/
+# Если хочешь оставить настройки языка или launch.json, можно использовать:
+# !.vscode/settings.json
+# !.vscode/launch.json
+# !.vscode/tasks.json
+# !.vscode/extensions.json
+
+############################
+# Rider / JetBrains IDE
+############################
 .idea/
+*.sln.iml
 
-# =========================
-# NuGet
-# =========================
-*.nupkg
-*.snupkg
-*.nuspec
-packages/
+############################
+# .NET
+############################
 project.lock.json
 project.fragment.lock.json
 artifacts/
+*.dll
+*.exe
+*.runtimeconfig.json
+*.deps.json
+*.nuget.props
+*.nuget.targets
 
-# =========================
-# ASP.NET / Configuration
-# =========================
+# ASP.NET scaffolding
+ScaffoldingReadMe.txt
+
+############################
+# AppSettings & Secrets
+############################
+# Основной appsettings.json остаётся
+# appsettings.json
+
+# Игнорируем локальные и dev-конфиги
 appsettings.Development.json
 appsettings.Local.json
+appsettings.*.json
 
-# =========================
+# User Secrets
+secrets.json
+
+############################
+# Logs & temp files
+############################
+*.log
+*.tlog
+*.tmp
+*.temp
+*.svclog
+*.pid
+
+############################
+# OS-generated files
+############################
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# macOS
+.DS_Store
+
+############################
+# Packages
+############################
+# NuGet
+*.nupkg
+*.snupkg
+.nuget/
+
+# Exclude local nuget packages but NOT the global packages folder
+# !packages/build/
+packages/
+
+############################
+# Environment files
+############################
+.env
+*.env
+.env.*
+
+############################
 # Docker
-# =========================
+############################
 docker-compose.override.yml
 **/docker-compose.override.yml
 
-# =========================
-# Seeds / Test Data
-# =========================
-/MiniMarketplaceMonolith/MiniMarketplace.Migrations/Seeds/users.json
-/MiniMarketplaceMonolith/MiniMarketplace.Migrations/Seeds/products.json
-/MiniMarketplaceMonolith/MiniMarketplace.Migrations/Seeds/orders.json
-/MiniMarketplaceMonolith/MiniMarketplace.Migrations/Seeds/orderItems.json
+############################
+# Other common
+############################
+*.bak
+*.orig
 
-# =========================
-# Logs
-# =========================
-*.log
-logs/
+# Node.js (если есть фронтенд)
+node_modules/
+
+MiniMarketplace.Migrations/Seeds/
