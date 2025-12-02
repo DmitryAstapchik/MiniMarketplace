@@ -1,4 +1,4 @@
-﻿namespace MiniMarketplace.Domain.Entities;
+namespace MiniMarketplace.Domain.Entities;
 
 public class OrderItem : BaseEntity
 {

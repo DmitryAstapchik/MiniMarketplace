@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using MiniMarketplace.Api.Exceptions;
 using MiniMarketplace.Application.Common;
 

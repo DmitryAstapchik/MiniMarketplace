@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Microsoft.Extensions.Caching.Distributed;
 using MiniMarketplace.Api.DTOs.Products;
 using MiniMarketplace.Api.Services;

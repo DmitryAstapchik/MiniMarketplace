@@ -1,4 +1,4 @@
-﻿using MediatR;
+using MediatR;
 
 using MiniMarketplace.Application.Auth.Commands;
 using MiniMarketplace.Application.Common;

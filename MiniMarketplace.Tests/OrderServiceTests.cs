@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using MassTransit;
 using MiniMarketplace.Api.Constants;
 using MiniMarketplace.Api.DTOs.Orders;

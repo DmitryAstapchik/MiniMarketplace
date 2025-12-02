@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.AspNetCore.Mvc.Filters;
 using MiniMarketplace.Api.Exceptions;
 using MiniMarketplace.Domain.Constants;
 

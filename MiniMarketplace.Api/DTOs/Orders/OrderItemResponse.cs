@@ -1,4 +1,4 @@
-﻿namespace MiniMarketplace.Api.DTOs.Orders;
+namespace MiniMarketplace.Api.DTOs.Orders;
 
 public class OrderItemResponse
 {

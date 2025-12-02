@@ -1,4 +1,4 @@
-﻿using MiniMarketplace.Api.DTOs.Products;
+using MiniMarketplace.Api.DTOs.Products;
 using MiniMarketplace.Domain.Entities;
 using MiniMarketplace.Domain.Enums;
 using MiniMarketplace.Domain.Interfaces;

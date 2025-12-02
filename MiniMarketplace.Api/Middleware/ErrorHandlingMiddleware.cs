@@ -1,4 +1,4 @@
-﻿using MiniMarketplace.Api.Exceptions;
+using MiniMarketplace.Api.Exceptions;
 using System.Net;
 using System.Text.Json;
 

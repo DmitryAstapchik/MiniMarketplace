@@ -1,4 +1,4 @@
-﻿namespace MiniMarketplace.Domain.Enums;
+namespace MiniMarketplace.Domain.Enums;
 
 public enum UserRole
 {

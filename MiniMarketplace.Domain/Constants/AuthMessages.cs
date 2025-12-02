@@ -1,4 +1,4 @@
-﻿namespace MiniMarketplace.Domain.Constants;
+namespace MiniMarketplace.Domain.Constants;
 
 public static class AuthMessages
 {

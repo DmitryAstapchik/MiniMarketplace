@@ -1,4 +1,4 @@
-﻿using MiniMarketplace.Domain.Entities;
+using MiniMarketplace.Domain.Entities;
 using MiniMarketplace.Domain.Enums;
 
 namespace MiniMarketplace.Tests;

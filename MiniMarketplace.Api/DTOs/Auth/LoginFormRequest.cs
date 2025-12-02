@@ -1,4 +1,4 @@
-﻿namespace MiniMarketplace.Api.DTOs.Auth;
+namespace MiniMarketplace.Api.DTOs.Auth;
 
 public class LoginFormRequest
 {

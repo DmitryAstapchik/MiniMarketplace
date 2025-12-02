@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Http.HttpResults;
 using MiniMarketplace.Api.Constants;
 using MiniMarketplace.Api.DTOs.Products;
 using MiniMarketplace.Api.Exceptions;

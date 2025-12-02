@@ -1,4 +1,4 @@
-﻿using MiniMarketplace.Domain.Entities;
+using MiniMarketplace.Domain.Entities;
 using MiniMarketplace.Domain.Enums;
 using MiniMarketplace.Domain.Interfaces;
 using MiniMarketplace.Infrastructure.Persistence.SeedModels;

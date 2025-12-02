@@ -1,4 +1,4 @@
-﻿namespace MiniMarketplace.Application.Common;
+namespace MiniMarketplace.Application.Common;
 
 public enum ErrorType
 {

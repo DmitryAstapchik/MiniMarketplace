@@ -1,4 +1,4 @@
-﻿namespace MiniMarketplace.Api.Exceptions
+namespace MiniMarketplace.Api.Exceptions
 {
     public class NotFoundException(string message) : Exception(message)
     {

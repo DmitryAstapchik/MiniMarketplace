@@ -1,4 +1,4 @@
-﻿namespace MiniMarketplace.Domain.Interfaces
+namespace MiniMarketplace.Domain.Interfaces
 {
     public interface IUnitOfWork
     {

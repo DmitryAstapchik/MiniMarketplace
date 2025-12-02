@@ -1,4 +1,4 @@
-﻿using MiniMarketplace.Domain.Enums;
+using MiniMarketplace.Domain.Enums;
 
 namespace MiniMarketplace.Application.Auth.DTOs;
 

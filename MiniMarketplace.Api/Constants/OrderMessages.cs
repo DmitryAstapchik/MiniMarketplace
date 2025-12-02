@@ -1,4 +1,4 @@
-﻿namespace MiniMarketplace.Api.Constants;
+namespace MiniMarketplace.Api.Constants;
 
 public static class OrderMessages
 {

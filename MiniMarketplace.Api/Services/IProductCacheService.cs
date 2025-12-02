@@ -1,4 +1,4 @@
-﻿using MiniMarketplace.Api.DTOs.Products;
+using MiniMarketplace.Api.DTOs.Products;
 
 namespace MiniMarketplace.Api.Services;
 
