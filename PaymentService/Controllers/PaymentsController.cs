@@ -19,7 +19,7 @@ public class PaymentsController(IPaymentService service) : ControllerBase
     public async Task<IActionResult> GetByOrder(int orderId, CancellationToken cancellationToken)
     {
         var res = await service.GetByOrderIdAsync(orderId, cancellationToken);
-        if (res is null) return NotFound();
+        if (res is null || res.Count == 0) return NotFound();
         return Ok(res);
     }
 }

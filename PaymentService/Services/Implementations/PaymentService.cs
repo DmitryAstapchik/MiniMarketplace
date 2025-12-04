@@ -32,15 +32,15 @@ public class PaymentService(IPaymentRepository repository, IPaymentGateway gatew
         await repository.UpdateAsync(payment, cancellationToken);
 
         // publish event
-        var evt = new PaymentStatusEvent(payment.OrderId, payment.Id, payment.Status.ToString());
+        var evt = new PaymentStatusEvent(payment.OrderId, payment.Id, request.Amount, payment.Status.ToString());
         await publisher.PublishPaymentStatusAsync(evt, cancellationToken);
 
         return mapper.Map<PaymentResponse>(payment);
     }
 
-    public async Task<PaymentResponse?> GetByOrderIdAsync(int orderId, CancellationToken cancellationToken)
+    public async Task<List<PaymentResponse>> GetByOrderIdAsync(int orderId, CancellationToken cancellationToken)
     {
-        var p = await repository.GetByOrderIdAsync(orderId, cancellationToken);
-        return p is null ? null : mapper.Map<PaymentResponse>(p);
+        var payments = await repository.GetByOrderIdAsync(orderId, cancellationToken);
+        return [.. payments.Select(p => mapper.Map<PaymentResponse>(p))];
     }
 }

@@ -19,10 +19,10 @@ public class PaymentRepository : IPaymentRepository
         return _col.InsertOneAsync(payment, cancellationToken: cancellationToken);
     }
 
-    public async Task<Payment?> GetByOrderIdAsync(int orderId, CancellationToken cancellationToken)
+    public async Task<List<Payment>> GetByOrderIdAsync(int orderId, CancellationToken cancellationToken)
     {
         var filter = Builders<Payment>.Filter.Eq(p => p.OrderId, orderId);
-        return await _col.Find(filter).FirstOrDefaultAsync(cancellationToken);
+        return await _col.Find(filter).ToListAsync(cancellationToken);
     }
 
     public Task UpdateAsync(Payment payment, CancellationToken cancellationToken)

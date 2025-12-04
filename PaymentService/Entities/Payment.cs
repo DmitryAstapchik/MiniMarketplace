@@ -13,5 +13,7 @@ public class Payment
     public int OrderId { get; set; }
     public int UserId { get; set; }
     public decimal Amount { get; set; }
+    
+    [BsonRepresentation(BsonType.String)]
     public PaymentStatus Status { get; set; }
 }
