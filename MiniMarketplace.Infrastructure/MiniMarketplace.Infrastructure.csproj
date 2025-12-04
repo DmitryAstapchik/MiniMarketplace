@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <PackageReference Include="MassTransit" Version="8.5.7" />
+    <PackageReference Include="MassTransit.RabbitMQ" Version="8.5.7" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="9.0.11" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="9.0.4" />
   </ItemGroup>
@@ -8,6 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\MiniMarketplace.Application\MiniMarketplace.Application.csproj" />
     <ProjectReference Include="..\MiniMarketplace.Domain\MiniMarketplace.Domain.csproj" />
+    <ProjectReference Include="..\PaymentService\PaymentService.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

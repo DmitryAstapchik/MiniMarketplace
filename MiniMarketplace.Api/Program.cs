@@ -10,6 +10,7 @@ using MiniMarketplace.Api.Middleware;
 using MiniMarketplace.Api.Services;
 using MiniMarketplace.Application.Common;
 using MiniMarketplace.Domain.Interfaces;
+using MiniMarketplace.Infrastructure.Consumers;
 using MiniMarketplace.Infrastructure.Persistence;
 using MiniMarketplace.Infrastructure.Repositories;
 using MiniMarketplace.Infrastructure.Services;
@@ -93,6 +94,14 @@ if (builder.Environment.IsDevelopment())
     {
         c.SwaggerDoc("v1", new OpenApiInfo { Title = "MiniMarketplace API", Version = "v1" });
 
+        // c.AddSecurityDefinition("bearer", new OpenApiSecurityScheme
+        // {
+        //     Type = SecuritySchemeType.Http,
+        //     Scheme = "bearer",
+        //     BearerFormat = "JWT",
+        //     Description = "JWT Authorization header using the Bearer scheme."
+        // });
+
         c.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
         {
             Type = SecuritySchemeType.OAuth2,
@@ -111,29 +120,9 @@ if (builder.Environment.IsDevelopment())
                 }
             }
         });
-
-        // c.AddSecurityRequirement(new OpenApiSecurityRequirement
-        // {
-        //     {
-        //         new OpenApiSecurityScheme
-        //         {
-        //             Reference = new OpenApiReference
-        //             {
-        //                 Type = ReferenceType.SecurityScheme,
-        //                 Id   = "Bearer"
-        //             }
-        //         },
-        //         Array.Empty<string>()
-        //     }
-        // });
-
-        c.AddSecurityRequirement(doc =>
+        c.AddSecurityRequirement(document => new OpenApiSecurityRequirement
         {
-            var req = new OpenApiSecurityRequirement();
-            var bearerRef = new OpenApiSecuritySchemeReference("Bearer");
-
-            req.Add(bearerRef, []);
-            return req;
+            [new OpenApiSecuritySchemeReference("Bearer", document)] = []
         });
 
         var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
@@ -155,6 +144,8 @@ builder.Services.AddStackExchangeRedisCache(options =>
 
 builder.Services.AddMassTransit(cfg =>
 {
+    cfg.AddConsumer<PaymentStatusConsumer>();
+
     cfg.UsingRabbitMq((context, busCfg) =>
     {
         busCfg.Host(builder.Configuration["RabbitMQ:Host"], "/", h =>
@@ -163,10 +154,14 @@ builder.Services.AddMassTransit(cfg =>
             h.Password(builder.Configuration["RabbitMQ:Password"]!);
         });
 
-        busCfg.ConfigureEndpoints(context);
+        //busCfg.ConfigureEndpoints(context);
+
+        busCfg.ReceiveEndpoint("orders.payment", e =>
+        {
+            e.ConfigureConsumer<PaymentStatusConsumer>(context);
+        });
     });
 });
-
 
 builder.Logging.AddConsole();
 
@@ -191,8 +186,7 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapProductEndpoints();
-
 app.MapControllers();
+app.MapProductEndpoints();
 
 app.Run();
