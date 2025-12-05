@@ -4,6 +4,7 @@ using PaymentService.Configuration;
 using PaymentService.Extensions;
 using PaymentService.Validators;
 using Serilog;
+using System.Reflection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,7 +22,16 @@ builder.Services.Configure<PaymentGatewaySettings>(builder.Configuration.GetSect
 // 🧩 ASP.NET Core essentials
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options =>
+{
+    // Include XML comments (from <GenerateDocumentationFile> in csproj)
+    var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+    var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+    if (File.Exists(xmlPath))
+    {
+        options.IncludeXmlComments(xmlPath);
+    }
+});
 
 // ✅ FluentValidation
 builder.Services.AddFluentValidationAutoValidation();
