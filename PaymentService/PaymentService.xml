@@ -23,6 +23,7 @@
             <returns>Returns 201 Created with the created payment, or appropriate error codes.</returns>
             <response code="201">Payment created successfully.</response>
             <response code="400">Invalid request data.</response>
+            <response code="401">Unauthorized - missing or invalid API key.</response>
         </member>
         <member name="M:PaymentService.Controllers.PaymentsController.GetByOrder(System.Int32,System.Threading.CancellationToken)">
             <summary>
@@ -32,6 +33,7 @@
             <param name="cancellationToken">Cancellation token.</param>
             <returns>Returns 200 OK with a list of payments, or 404 if none found.</returns>
             <response code="200">Payments found and returned.</response>
+            <response code="401">Unauthorized - missing or invalid API key.</response>
             <response code="404">No payments found for the specified order id.</response>
         </member>
         <member name="M:PaymentService.Extensions.ServiceCollectionExtensions.AddPaymentModule(Microsoft.Extensions.DependencyInjection.IServiceCollection,Microsoft.Extensions.Configuration.IConfiguration)">
