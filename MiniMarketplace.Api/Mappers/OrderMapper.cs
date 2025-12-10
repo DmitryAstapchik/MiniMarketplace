@@ -9,7 +9,7 @@ public static class OrderMapper
     public static readonly Expression<Func<Order, OrderResponse>> ToDtoExpression =
        o => new OrderResponse
        {
-           Id = o.Id,
+           OrderId = o.Id,
            UserId = o.UserId,
            UserEmail = o.User!.Email,
            UserName = o.User.Name,

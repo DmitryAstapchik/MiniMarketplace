@@ -44,12 +44,12 @@ public class OrderServiceTests
 
         resultOrders.Should().OnlyContain(o => o.UserId == 1);
 
-        var firstOrder = resultOrders.Single(o => o.Id == 1);
+        var firstOrder = resultOrders.Single(o => o.OrderId == 1);
         firstOrder.UserId.Should().Be(1);
         firstOrder.Items.Should().ContainSingle();
         firstOrder.Items.Single().ProductId.Should().Be(1);
 
-        var secondOrder = resultOrders.Single(o => o.Id == 2);
+        var secondOrder = resultOrders.Single(o => o.OrderId == 2);
         secondOrder.UserId.Should().Be(1);
         secondOrder.Items.Should().ContainSingle();
         secondOrder.Items.Single().ProductId.Should().Be(2);
@@ -84,7 +84,7 @@ public class OrderServiceTests
 
         // Assert
         resultOrder.Should().NotBeNull();
-        resultOrder.Id.Should().Be(3);
+        resultOrder.OrderId.Should().Be(3);
         resultOrder.UserId.Should().Be(2);
         resultOrder.Items.Should().ContainSingle();
         resultOrder.Items.Single().ProductId.Should().Be(3);

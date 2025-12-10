@@ -26,9 +26,17 @@ public class OrdersController(IOrderService orderService, IUserRepository userRe
     /// </summary>
     /// <param name="userId">The unique identifier of the user whose orders are being requested.</param>
     /// <param name="cancellationToken">Cancellation token to cancel the request.</param>
-    /// <returns>Returns 200 OK with a list of orders.</returns>
+    /// <response code="200">Returns a list of orders for the requested user.</response>
+    /// <response code="401">Unauthorized - request is not authenticated.</response>
+    /// <response code="403">Forbidden - the caller is not allowed to view these orders.</response>
+    /// <response code="404">Not Found - the requested user does not exist.</response>
+    /// <response code="500">Internal Server Error - an unexpected error occurred.</response>
     [HttpGet("user/{userId:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetOrdersByUserId(int userId, CancellationToken cancellationToken)
     {
         if (!await userRepository.ExistsAsync(userId))
@@ -52,9 +60,17 @@ public class OrdersController(IOrderService orderService, IUserRepository userRe
     /// </summary>
     /// <param name="id">The unique identifier of the order.</param>
     /// <param name="cancellationToken">Cancellation token to cancel the request.</param>
-    /// <returns>Returns 200 OK with the order details.</returns>
+    /// <response code="200">The requested order details.</response>
+    /// <response code="401">Unauthorized - request is not authenticated.</response>
+    /// <response code="403">Forbidden - the caller is not allowed to view this order.</response>
+    /// <response code="404">Not Found - no order with the specified id exists.</response>
+    /// <response code="500">Internal Server Error - an unexpected error occurred.</response>
     [HttpGet("{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetOrderById(int id, CancellationToken cancellationToken)
     {
         var order = await orderService.GetOrderByIdAsync(id, cancellationToken)
@@ -76,9 +92,19 @@ public class OrdersController(IOrderService orderService, IUserRepository userRe
     /// </summary>
     /// <param name="id">The ID of the order to cancel.</param>
     /// <param name="cancellationToken">Token to cancel the operation.</param>
-    /// <returns>Returns 204 NoContent if successful.</returns>
+    /// <response code="204">Order cancelled successfully. No content returned.</response>
+    /// <response code="401">Unauthorized - the caller is not authenticated.</response>
+    /// <response code="403">Forbidden - the caller is not allowed to cancel this order.</response>
+    /// <response code="404">Not Found - the order does not exist.</response>
+    /// <response code="409">Conflict - the order is already cancelled or already delivered.</response>
+    /// <response code="500">Internal Server Error - an unexpected error occurred.</response>
     [HttpDelete("{id:int}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> CancelOrder(int id, CancellationToken cancellationToken)
     {
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -105,9 +131,15 @@ public class OrdersController(IOrderService orderService, IUserRepository userRe
     /// </summary>
     /// <param name="request">Order creation data.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>Returns 201 Created with the created order.</returns>
+    /// <response code="201">Order created successfully.</response>
+    /// <response code="400">Bad Request - the provided data is invalid.</response>
+    /// <response code="401">Unauthorized - the caller is not authenticated.</response>
+    /// <response code="500">Internal Server Error - an unexpected error occurred.</response>
     [HttpPost]
     [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> CreateOrder([FromBody] OrderRequest request, CancellationToken cancellationToken)
     {
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -119,7 +151,7 @@ public class OrdersController(IOrderService orderService, IUserRepository userRe
 
         return CreatedAtAction(
             nameof(GetOrderById),
-            new { id = order.Id },
+            new { id = order.OrderId },
             order
         );
     }
@@ -128,12 +160,20 @@ public class OrdersController(IOrderService orderService, IUserRepository userRe
     /// Updates the status of an existing order. Only administrators are allowed to perform this action.
     /// </summary>
     /// <param name="id">The unique identifier of the order to update.</param>
-    /// <param name="newStatus">The new status to set for the order.</param>
+    /// <param name="newStatus">The new status to set for the order. Pending, Paid, Delivered, Cancelled.</param>
     /// <param name="cancellationToken">A token to cancel the asynchronous operation.</param>
-    /// <returns>Returns 204 NoContent if the status was successfully updated.</returns>
+    /// <response code="204">Status successfully updated. No content returned.</response>
+    /// <response code="401">Unauthorized - the caller is not authenticated.</response>
+    /// <response code="403">Forbidden - the caller does not have permission to update the order status.</response>
+    /// <response code="404">Not Found - the order with the specified id does not exist.</response>
+    /// <response code="500">Internal Server Error - an unexpected error occurred.</response>
     [HttpPut("{id:int}/status")]
     [Authorize(Roles = "Admin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> UpdateOrderStatus(int id, [FromBody] OrderStatus newStatus, CancellationToken cancellationToken)
     {
         await orderService.UpdateOrderStatusAsync(id, newStatus, cancellationToken);

@@ -17,7 +17,7 @@ public class JwtTokenService(IConfiguration configuration) : IJwtTokenService
         if (string.IsNullOrEmpty(keyString) || keyString.Length < 32)
             throw new InvalidOperationException("JWT key is missing or too short. Configure a secure, long random key.");
 
-        var keyBytes = Convert.FromBase64String(keyString);
+        var keyBytes = System.Text.Encoding.UTF8.GetBytes(keyString);
         var securityKey = new SymmetricSecurityKey(keyBytes);
 
         var claims = new[]

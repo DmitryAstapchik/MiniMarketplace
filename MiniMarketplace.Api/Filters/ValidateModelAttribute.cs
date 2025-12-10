@@ -12,8 +12,10 @@ public class ValidateModelAttribute : ActionFilterAttribute
         {
             var errors = context.ModelState.Values
                 .SelectMany(v => v.Errors)
-                .Select(e => e.ErrorMessage);
-            throw new BadRequestException(string.Join('\n', [AuthMessages.ValidationFailed, errors]));
+                .Select(e => e.ErrorMessage)
+                .ToList();
+            var message = AuthMessages.ValidationFailed + "\n" + string.Join("\n", errors);
+            throw new BadRequestException(message);
         }
     }
 }
