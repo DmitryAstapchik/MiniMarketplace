@@ -9,6 +9,7 @@ using MiniMarketplace.Domain.Enums;
 using MiniMarketplace.Domain.Interfaces;
 using MockQueryable.NSubstitute;
 using NSubstitute;
+using PaymentService.DTOs.Events;
 
 namespace MiniMarketplace.Tests;
 
@@ -426,6 +427,23 @@ public class OrderServiceTests
         var result = await _orderService.CreateOrderAsync(request, user.Id, _cancellationToken);
 
         // Assert
+        await _unitOfWork.Received(1).BeginTransactionAsync(_cancellationToken);
+        await _productRepository.Received(1)
+            .UpdateAsync(Arg.Is<Product>(p => p.Stock == 8 && p.Seller == null), _cancellationToken);
+        await _orderRepository.Received(1).AddAsync(Arg.Is<Order>(o =>
+            o.UserId == user.Id &&
+            o.Status == OrderStatus.Pending &&
+            o.TotalAmount == 100m &&
+            o.Items.Count == 1 &&
+            o.Items.Single().ProductId == 10 &&
+            o.Items.Single().Quantity == 2 &&
+            o.Items.Single().UnitPrice == 50m), _cancellationToken);
+        await _unitOfWork.Received(1).SaveChangesAsync(_cancellationToken);
+        await _unitOfWork.Received(1).CommitTransactionAsync(_cancellationToken);
+
+        await _publishEndpoint.Received(1)
+            .Publish(Arg.Is<OrderCreatedEvent>(e => e.OrderId == 100 && e.UserId == user.Id && e.Amount == 100m), _cancellationToken);
+
         result.Should().NotBeNull();
         result.Status.Should().Be(OrderStatus.Pending);
         result.TotalAmount.Should().Be(100m);
@@ -439,11 +457,6 @@ public class OrderServiceTests
         result.Items.Single().ProductId.Should().Be(10);
         result.Items.Single().ProductName.Should().Be("Keyboard");
         result.Items.Single().SellerName.Should().Be("Seller");
-
-        await _productRepository.Received(1)
-            .UpdateAsync(Arg.Is<Product>(p => p.Stock == 8), _cancellationToken);
-
-        await _unitOfWork.Received(1).CommitTransactionAsync(_cancellationToken);
     }
 
     [Fact]
