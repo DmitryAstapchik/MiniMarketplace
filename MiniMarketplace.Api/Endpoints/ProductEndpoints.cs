@@ -48,7 +48,8 @@ public static class ProductEndpoints
     /// </summary>
     /// <param name="productRepository">Repository for accessing products.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>200 OK with a list of <see cref="ProductResponse"/>.</returns>
+    /// <response code="200">List of products returned successfully.</response>
+    /// <response code="500">Internal Server Error - an unexpected error occurred.</response>
     private static async Task<IResult> GetAllProducts(IProductRepository productRepository, CancellationToken cancellationToken)
     {
         var products = await productRepository.GetAllAsync(cancellationToken);
@@ -61,8 +62,9 @@ public static class ProductEndpoints
     /// <param name="id">The ID of the product.</param>
     /// <param name="productRepository">Repository for accessing products.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>200 OK with <see cref="ProductResponse"/>.</returns>
-    /// <exception cref="NotFoundException">Thrown if the product is not found.</exception>
+    /// <response code="200">Product found and returned.</response>
+    /// <response code="404">Not Found - product with the specified ID does not exist.</response>
+    /// <response code="500">Internal Server Error - an unexpected error occurred.</response>
     private static async Task<IResult> GetProductById(int id, IProductRepository productRepository, CancellationToken cancellationToken)
     {
         var product = await productRepository.GetByIdAsync(id, cancellationToken)
@@ -81,8 +83,11 @@ public static class ProductEndpoints
     /// <param name="currentUser">Current authenticated user.</param>
     /// <param name="cacheService">Cache service for on-sale products.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>201 Created with <see cref="ProductResponse"/>.</returns>
-    /// <exception cref="UnauthorizedException">Thrown if user is invalid.</exception>
+    /// <response code="201">Product created successfully.</response>
+    /// <response code="400">Bad Request - invalid product data or missing seller.</response>
+    /// <response code="401">Unauthorized - user is not authenticated.</response>
+    /// <response code="403">Forbidden - user does not have permission to create products.</response>
+    /// <response code="500">Internal Server Error - an unexpected error occurred.</response>
     private static async Task<IResult> CreateProduct(
         IProductRepository productRepository,
         IUserRepository userRepository,
@@ -117,10 +122,12 @@ public static class ProductEndpoints
     /// <param name="currentUser">Current authenticated user.</param>
     /// <param name="cacheService">Cache service for on-sale products.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>200 OK with <see cref="ProductResponse"/>.</returns>
-    /// <exception cref="NotFoundException">Thrown if the product is not found.</exception>
-    /// <exception cref="UnauthorizedException">Thrown if the user is unauthorized.</exception>
-    /// <exception cref="ForbiddenException">Thrown if seller tries to update another seller's product.</exception>
+    /// <response code="200">Product updated successfully.</response>
+    /// <response code="400">Bad Request - invalid product data or missing seller.</response>
+    /// <response code="401">Unauthorized - user is not authenticated.</response>
+    /// <response code="403">Forbidden - seller cannot update another seller's product.</response>
+    /// <response code="404">Not Found - product with the specified ID does not exist.</response>
+    /// <response code="500">Internal Server Error - an unexpected error occurred.</response>
     private static async Task<IResult> UpdateProduct(
         int id,
         IProductRepository productRepository,
@@ -162,10 +169,11 @@ public static class ProductEndpoints
     /// <param name="currentUser">Current authenticated user.</param>
     /// <param name="cacheService">Cache service for on-sale products.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>204 NoContent on success.</returns>
-    /// <exception cref="NotFoundException">Thrown if product not found.</exception>
-    /// <exception cref="UnauthorizedException">Thrown if user is invalid.</exception>
-    /// <exception cref="ForbiddenException">Thrown if seller tries to delete another seller's product.</exception>
+    /// <response code="204">Product deleted successfully. No content returned.</response>
+    /// <response code="401">Unauthorized - user is not authenticated.</response>
+    /// <response code="403">Forbidden - seller cannot delete another seller's product.</response>
+    /// <response code="404">Not Found - product with the specified ID does not exist.</response>
+    /// <response code="500">Internal Server Error - an unexpected error occurred.</response>
     private static async Task<IResult> DeleteProduct(
         int id,
         IProductRepository productRepository,
@@ -197,7 +205,8 @@ public static class ProductEndpoints
     /// <param name="productRepository">Repository for products.</param>
     /// <param name="cacheService">Cache service for on-sale products.</param>
     /// <param name="cancellationToken">Cancellation token.</param>
-    /// <returns>200 OK with a list of <see cref="ProductResponse"/>.</returns>
+    /// <response code="200">List of on-sale products returned successfully.</response>
+    /// <response code="500">Internal Server Error - an unexpected error occurred.</response>
     private static async Task<IResult> GetProductsOnSale(
         IProductRepository productRepository,
         IProductCacheService cacheService,
