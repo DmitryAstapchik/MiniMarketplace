@@ -57,7 +57,7 @@ if (string.IsNullOrWhiteSpace(jwtIssuer))
     throw new InvalidOperationException("JWT Issuer is missing.");
 if (string.IsNullOrWhiteSpace(jwtAudience))
     throw new InvalidOperationException("JWT Audience is missing.");
-var keyBytes = Convert.FromBase64String(jwtKey);
+var keyBytes = System.Text.Encoding.UTF8.GetBytes(jwtKey);
 
 builder.Services.AddAuthentication(options =>
 {

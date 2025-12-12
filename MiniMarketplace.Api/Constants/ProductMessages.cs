@@ -6,6 +6,6 @@ namespace MiniMarketplace.Api.Constants
         public const string ProductNotFound = "Product with id {0} not found";
         public const string NoProductsOnSale = "No products on sale";
         public const string UnauthorizedUser = "Unable to determine current user or role";
-        public const string ForbiddenSeller = "You are not allowed to modify this product";
+        public const string ForbiddenSeller = "You are not allowed to modify or delete this product";
     }
 }

@@ -1,12 +1,12 @@
 using MiniMarketplace.Domain.Enums;
+using System.Text.Json.Serialization;
 
 namespace MiniMarketplace.Application.Auth.DTOs;
 
 public record LoginResponse(
-    string access_token,
+        [property: JsonPropertyName("access_token")]
+    string AccessToken,
     string Email,
     UserRole Role,
-    string Name,
-    string token_type = "bearer",
-    int expires_in = 3600
+    string Name
 );

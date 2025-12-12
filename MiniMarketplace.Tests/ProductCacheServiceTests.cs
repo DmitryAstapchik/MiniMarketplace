@@ -54,7 +54,7 @@ public class ProductCacheServiceTests
         // Assert
         result.Should().NotBeNull();
         result.Should().HaveCount(1);
-        result.Single().Id.Should().Be(22);
+        result.Single().ProductId.Should().Be(22);
         result.Single().Name.Should().Be("name");
         result.Single().Description.Should().Be("desc");
         result.Single().Price.Should().Be(100m);

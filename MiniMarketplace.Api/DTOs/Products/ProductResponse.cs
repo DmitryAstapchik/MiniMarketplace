@@ -1,7 +1,7 @@
 namespace MiniMarketplace.Api.DTOs.Products;
 
 public record ProductResponse(
-    int Id,
+    int ProductId,
     string Name,
     string Description,
     decimal Price,

@@ -24,6 +24,7 @@ public class ErrorHandlingMiddleware(RequestDelegate next)
         {
             NotFoundException => HttpStatusCode.NotFound,
             BadRequestException => HttpStatusCode.BadRequest,
+            BadHttpRequestException => HttpStatusCode.BadRequest,
             ConflictException => HttpStatusCode.Conflict,
             ForbiddenException => HttpStatusCode.Forbidden,
             UnauthorizedException => HttpStatusCode.Unauthorized,
@@ -31,11 +32,17 @@ public class ErrorHandlingMiddleware(RequestDelegate next)
             _ => HttpStatusCode.InternalServerError
         };
 
+        var errorMessage = exception switch
+        {
+            BadHttpRequestException => "Invalid request body. Check JSON syntax and field types.",
+            _ => statusCode != HttpStatusCode.InternalServerError
+                    ? exception.Message
+                    : "An internal server error occurred. Please try again later."
+        };
+
         var response = new
         {
-            error = statusCode != HttpStatusCode.InternalServerError ?
-                exception.Message :
-                "An internal server error occurred. Please try again later.",
+            error = errorMessage,
             status = (int)statusCode
         };
 
