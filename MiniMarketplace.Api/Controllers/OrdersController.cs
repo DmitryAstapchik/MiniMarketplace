@@ -57,30 +57,30 @@ public class OrdersController(IOrderService orderService) : ControllerBase
     /// <param name="cancellationToken">Cancellation token to cancel the request.</param>
     /// <response code="200">The requested order details.</response>
     /// <response code="401">Unauthorized - request is not authenticated.</response>
-    /// <response code="403">Forbidden - the caller is not allowed to view this order.</response>
     /// <response code="404">Not Found - no order with the specified id exists.</response>
     /// <response code="500">Internal Server Error - an unexpected error occurred.</response>
     [HttpGet("{id:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetOrderById(int id, CancellationToken cancellationToken)
     {
-        var order = await orderService.GetOrderByIdAsync(id, cancellationToken)
-                    ?? throw new NotFoundException(string.Format(OrderMessages.OrderNotFound, id));
-
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (!int.TryParse(userIdClaim, out var currentUserId))
             throw new UnauthorizedException(OrderMessages.UnauthorizedUser);
 
         var isAdmin = User.IsInRole("Admin");
+
+        var order = await orderService.GetOrderByIdAsync(id, cancellationToken) ?? throw new NotFoundException(OrderMessages.ResourceNotFound);
         if (!isAdmin && order.UserId != currentUserId)
-            throw new ForbiddenException(OrderMessages.ForbiddenAccess);
+        {
+            throw new NotFoundException(OrderMessages.ResourceNotFound);
+        }
 
         return Ok(order);
     }
+
 
     /// <summary>
     /// Cancels an order by its ID. Only the order owner or an administrator can cancel an order.

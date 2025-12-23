@@ -14,4 +14,5 @@ public static class OrderMessages
     public const string InvalidRequest = "Invalid request.";
     public const string NotEnoughStock = "Not enough stock for product with id {0} '{1}'. Requested: {2}.";
     public const string ErrorCancellingOrder = "Error cancelling order.";
+    public const string ResourceNotFound = "The requested resource could not be found.";
 }
