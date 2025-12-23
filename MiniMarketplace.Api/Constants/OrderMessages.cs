@@ -2,7 +2,6 @@ namespace MiniMarketplace.Api.Constants;
 
 public static class OrderMessages
 {
-    public const string ResourceNotFound = "Resource not found.";
     public const string ProductNotFound = "Product with ID {0} not found.";
     public const string UnauthorizedUser = "Unable to determine current user.";
     public const string ForbiddenAccess = "You can only view your own orders.";

@@ -272,25 +272,6 @@ public class OrderServiceTests
     }
 
     [Fact]
-    public async Task CreateOrderAsync_ShouldThrow_NotFoundException_WhenUserNotFound()
-    {
-        // Arrange
-        _userRepository.GetByIdAsync(Arg.Any<int>(), _cancellationToken).Returns((User?)null);
-
-        var request = new OrderRequest
-        {
-            Items = [new() { ProductId = 1, Quantity = 2 }]
-        };
-
-        // Act
-        var act = async () => await _orderService.CreateOrderAsync(request, 999, _cancellationToken);
-
-        // Assert
-        await act.Should().ThrowAsync<NotFoundException>()
-            .WithMessage(OrderMessages.ResourceNotFound);
-    }
-
-    [Fact]
     public async Task CreateOrderAsync_ShouldThrow_BadRequestException_WhenNoItems()
     {
         // Arrange

@@ -18,7 +18,7 @@ namespace MiniMarketplace.Api.Controllers;
 [Route("api/[controller]")]
 [ApiController]
 [Authorize]
-public class OrdersController(IOrderService orderService, IUserRepository userRepository) : ControllerBase
+public class OrdersController(IOrderService orderService) : ControllerBase
 {
     /// <summary>
     /// Retrieves all orders for a specific user.
@@ -29,19 +29,14 @@ public class OrdersController(IOrderService orderService, IUserRepository userRe
     /// <response code="200">Returns a list of orders for the requested user.</response>
     /// <response code="401">Unauthorized - request is not authenticated.</response>
     /// <response code="403">Forbidden - the caller is not allowed to view these orders.</response>
-    /// <response code="404">Not Found - the requested user does not exist.</response>
     /// <response code="500">Internal Server Error - an unexpected error occurred.</response>
     [HttpGet("user/{userId:int}")]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetOrdersByUserId(int userId, CancellationToken cancellationToken)
     {
-        if (!await userRepository.ExistsAsync(userId))
-            throw new NotFoundException(OrderMessages.ResourceNotFound);
-
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (!int.TryParse(userIdClaim, out var currentUserId))
             throw new UnauthorizedException(OrderMessages.UnauthorizedUser);
