@@ -287,7 +287,7 @@ public class OrderServiceTests
 
         // Assert
         await act.Should().ThrowAsync<NotFoundException>()
-            .WithMessage(string.Format(OrderMessages.UserNotFound, 999));
+            .WithMessage(OrderMessages.ResourceNotFound);
     }
 
     [Fact]

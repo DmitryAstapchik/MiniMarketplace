@@ -103,9 +103,7 @@ public class OrderService(
     public async Task<OrderResponse?> CreateOrderAsync(OrderRequest request, int currentUserId, CancellationToken cancellationToken)
     {
         var user = await userRepository.GetByIdAsync(currentUserId, cancellationToken)
-                   ?? throw new NotFoundException(
-                       string.Format(OrderMessages.UserNotFound, currentUserId)
-                   );
+                   ?? throw new NotFoundException(OrderMessages.ResourceNotFound);
 
         if (request.Items == null || !request.Items.Any())
             throw new BadRequestException(OrderMessages.OrderMustHaveItems);

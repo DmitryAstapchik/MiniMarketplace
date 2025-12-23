@@ -40,7 +40,7 @@ public class OrdersController(IOrderService orderService, IUserRepository userRe
     public async Task<IActionResult> GetOrdersByUserId(int userId, CancellationToken cancellationToken)
     {
         if (!await userRepository.ExistsAsync(userId))
-            throw new NotFoundException(string.Format(OrderMessages.UserNotFound, userId));
+            throw new NotFoundException(OrderMessages.ResourceNotFound);
 
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (!int.TryParse(userIdClaim, out var currentUserId))
