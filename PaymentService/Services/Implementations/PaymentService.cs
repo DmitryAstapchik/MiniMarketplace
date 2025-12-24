@@ -32,7 +32,7 @@ public class PaymentService(IPaymentRepository repository, IPaymentGateway gatew
         await repository.UpdateAsync(payment, cancellationToken);
 
         // publish event
-        var evt = new PaymentStatusEvent(payment.OrderId, payment.Id, request.Amount, payment.Status.ToString());
+        var evt = new PaymentStatusEvent(payment.OrderId, payment.Id, request.Amount, payment.Status);
         await publisher.PublishPaymentStatusAsync(evt, cancellationToken);
 
         return mapper.Map<PaymentResponse>(payment);

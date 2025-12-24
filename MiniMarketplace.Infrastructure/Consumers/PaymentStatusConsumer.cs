@@ -15,7 +15,9 @@ public class PaymentStatusConsumer(IOrderRepository orders, IUnitOfWork unitOfWo
         {
             return;
         }
-        if (message.Status == "Success" && message.Amount >= order.TotalAmount && order.Status == Domain.Enums.OrderStatus.Pending)
+        if (message.Status == PaymentService.Enums.PaymentStatus.Success 
+            && message.Amount >= order.TotalAmount 
+            && order.Status == Domain.Enums.OrderStatus.Pending)
         {
             order.Status = Domain.Enums.OrderStatus.Paid;
         }
