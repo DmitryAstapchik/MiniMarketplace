@@ -1,4 +1,4 @@
-namespace PaymentService.Enums;
+namespace PaymentService.Contracts.Enums;
 
 public enum PaymentStatus
 {

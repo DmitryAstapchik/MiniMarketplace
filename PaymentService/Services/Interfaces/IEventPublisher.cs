@@ -1,4 +1,4 @@
-using PaymentService.DTOs.Events;
+using PaymentService.Contracts.Events;
 
 namespace PaymentService.Services.Interfaces;
 

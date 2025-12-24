@@ -26,6 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="..\MiniMarketplace.Api\MiniMarketplace.Api.csproj" />
     <ProjectReference Include="..\MiniMarketplace.Domain\MiniMarketplace.Domain.csproj" />
+    <ProjectReference Include="..\PaymentService.Contracts\PaymentService.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

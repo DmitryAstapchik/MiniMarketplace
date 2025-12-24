@@ -1,6 +1,6 @@
 using MongoDB.Bson;
 using MongoDB.Bson.Serialization.Attributes;
-using PaymentService.Enums;
+using PaymentService.Contracts.Enums;
 
 namespace PaymentService.Entities;
 

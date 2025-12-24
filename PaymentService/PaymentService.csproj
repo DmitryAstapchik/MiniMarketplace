@@ -24,4 +24,8 @@
     <PackageReference Include="Swashbuckle.AspNetCore" Version="10.0.1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <ProjectReference Include="..\PaymentService.Contracts\PaymentService.Contracts.csproj" />
+  </ItemGroup>
+
 </Project>

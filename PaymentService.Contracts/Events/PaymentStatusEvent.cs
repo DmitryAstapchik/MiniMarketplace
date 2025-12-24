@@ -1,5 +1,5 @@
-using PaymentService.Enums;
+using PaymentService.Contracts.Enums;
 
-namespace PaymentService.DTOs.Events;
+namespace PaymentService.Contracts.Events;
 
 public record PaymentStatusEvent(int OrderId, string PaymentId, decimal Amount, PaymentStatus Status);

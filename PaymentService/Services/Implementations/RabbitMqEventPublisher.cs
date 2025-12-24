@@ -1,5 +1,5 @@
 using MassTransit;
-using PaymentService.DTOs.Events;
+using PaymentService.Contracts.Events;
 using PaymentService.Services.Interfaces;
 
 namespace PaymentService.Services.Implementations

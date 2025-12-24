@@ -1,9 +1,9 @@
 using AutoMapper;
-using PaymentService.DTOs.Events;
+using PaymentService.Contracts.Enums;
+using PaymentService.Contracts.Events;
 using PaymentService.DTOs.Requests;
 using PaymentService.DTOs.Responses;
 using PaymentService.Entities;
-using PaymentService.Enums;
 using PaymentService.Repositories;
 using PaymentService.Services.Interfaces;
 

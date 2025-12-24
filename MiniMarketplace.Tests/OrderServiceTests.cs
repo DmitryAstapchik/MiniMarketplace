@@ -9,7 +9,7 @@ using MiniMarketplace.Domain.Enums;
 using MiniMarketplace.Domain.Interfaces;
 using MockQueryable.NSubstitute;
 using NSubstitute;
-using PaymentService.DTOs.Events;
+using PaymentService.Contracts.Events;
 
 namespace MiniMarketplace.Tests;
 

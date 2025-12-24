@@ -10,7 +10,7 @@
   <ItemGroup>
     <ProjectReference Include="..\MiniMarketplace.Application\MiniMarketplace.Application.csproj" />
     <ProjectReference Include="..\MiniMarketplace.Domain\MiniMarketplace.Domain.csproj" />
-    <ProjectReference Include="..\PaymentService\PaymentService.csproj" />
+    <ProjectReference Include="..\PaymentService.Contracts\PaymentService.Contracts.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

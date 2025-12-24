@@ -7,7 +7,7 @@ using MiniMarketplace.Api.Mappers;
 using MiniMarketplace.Domain.Entities;
 using MiniMarketplace.Domain.Enums;
 using MiniMarketplace.Domain.Interfaces;
-using PaymentService.DTOs.Events;
+using PaymentService.Contracts.Events;
 
 namespace MiniMarketplace.Api.Services;
 

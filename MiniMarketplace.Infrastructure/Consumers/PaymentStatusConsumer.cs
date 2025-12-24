@@ -1,6 +1,7 @@
 using MassTransit;
 using MiniMarketplace.Domain.Interfaces;
-using PaymentService.DTOs.Events;
+using PaymentService.Contracts.Events;
+using PaymentService.Contracts.Enums;
 
 namespace MiniMarketplace.Infrastructure.Consumers;
 
@@ -15,7 +16,7 @@ public class PaymentStatusConsumer(IOrderRepository orders, IUnitOfWork unitOfWo
         {
             return;
         }
-        if (message.Status == PaymentService.Enums.PaymentStatus.Success 
+        if (message.Status == PaymentStatus.Success 
             && message.Amount >= order.TotalAmount 
             && order.Status == Domain.Enums.OrderStatus.Pending)
         {
