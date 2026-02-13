@@ -1,7 +1,7 @@
 using MassTransit;
 using MiniMarketplace.Domain.Interfaces;
-using PaymentService.Contracts.Events;
 using PaymentService.Contracts.Enums;
+using PaymentService.Contracts.Events;
 
 namespace MiniMarketplace.Infrastructure.Consumers;
 

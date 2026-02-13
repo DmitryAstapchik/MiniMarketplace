@@ -92,6 +92,10 @@ public static class ServiceCollectionExtensions
     // 🔹 Resilience Policies (Polly)
     private static IServiceCollection AddResiliencePolicies(this IServiceCollection services)
     {
+        // Get logger factory for policy configuration logging
+        var loggerFactory = services.BuildServiceProvider().GetRequiredService<ILoggerFactory>();
+        var logger = loggerFactory.CreateLogger("Polly.ResiliencePolicies");
+
         // Retry policy: Retry up to 3 times with exponential backoff
         var retryPolicy = Policy.Handle<HttpRequestException>()
             .Or<TimeoutException>()
@@ -102,24 +106,24 @@ public static class ServiceCollectionExtensions
                     TimeSpan.FromSeconds(Math.Pow(2, attempt)), // 2s, 4s, 8s
                 onRetry: (outcome, timespan, retryCount, context) =>
                 {
-                    System.Diagnostics.Debug.WriteLine($"Retry #{retryCount} after {timespan.TotalSeconds}s for Stripe API call");
+                    logger.LogWarning("Retry #{RetryCount} after {DurationSeconds}s for Stripe API call", retryCount, timespan.TotalSeconds);
                 });
 
         // Circuit breaker policy: Open circuit after 3 failures within 5 seconds
         var circuitBreakerPolicy = Policy
-            .HandleResult<HttpResponseMessage>(r => !r.IsSuccessStatusCode) // Обрабатываем плохие статус-коды
-            .Or<HttpRequestException>() // И ошибки сети
+            .HandleResult<HttpResponseMessage>(r => !r.IsSuccessStatusCode)
+            .Or<HttpRequestException>()
             .Or<TimeoutException>()
             .CircuitBreakerAsync(
                 handledEventsAllowedBeforeBreaking: 3,
                 durationOfBreak: TimeSpan.FromSeconds(5),
                 onBreak: (outcome, timespan, context) =>
                 {
-                    System.Diagnostics.Debug.WriteLine($"Circuit breaker opened for {timespan.TotalSeconds}s due to Stripe API failures");
+                    logger.LogError("Circuit breaker opened for {DurationSeconds}s due to Stripe API failures", timespan.TotalSeconds);
                 },
                 onReset: (context) =>
                 {
-                    System.Diagnostics.Debug.WriteLine("Circuit breaker reset");
+                    logger.LogInformation("Circuit breaker reset - Stripe API is back online");
                 });
 
         // Timeout policy: Cancel if request takes longer than 10 seconds

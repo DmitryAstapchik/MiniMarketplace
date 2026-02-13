@@ -5,7 +5,6 @@ using MiniMarketplace.Api.DTOs.Orders;
 using MiniMarketplace.Api.Exceptions;
 using MiniMarketplace.Api.Services;
 using MiniMarketplace.Domain.Enums;
-using MiniMarketplace.Domain.Interfaces;
 using System.Security.Claims;
 using static MiniMarketplace.Api.Services.OrderService;
 

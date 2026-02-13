@@ -1,9 +1,9 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using PaymentService.Services.Interfaces;
+using PaymentService.Authentication;
 using PaymentService.DTOs.Requests;
 using PaymentService.DTOs.Responses;
-using Microsoft.AspNetCore.Authorization;
-using PaymentService.Authentication;
+using PaymentService.Services.Interfaces;
 
 namespace PaymentService.Controllers;
 

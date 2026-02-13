@@ -1,6 +1,6 @@
-using PaymentService.Services.Interfaces;
-using PaymentService.Configuration;
 using Microsoft.Extensions.Options;
+using PaymentService.Configuration;
+using PaymentService.Services.Interfaces;
 using Polly;
 using Polly.CircuitBreaker;
 using System.Net.Http.Headers;
