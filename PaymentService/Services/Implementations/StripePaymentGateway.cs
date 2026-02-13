@@ -1,36 +1,19 @@
-using Microsoft.Extensions.Options;
-using PaymentService.Configuration;
 using PaymentService.Services.Interfaces;
 using Polly;
 using Polly.CircuitBreaker;
-using System.Net.Http.Headers;
 using System.Text.Json;
 
 namespace PaymentService.Services.Implementations;
 
-public class StripePaymentGateway : IPaymentGateway
+public class StripePaymentGateway(
+    HttpClient httpClient,
+    IAsyncPolicy<HttpResponseMessage> policy,
+    ILogger<StripePaymentGateway> logger) : IPaymentGateway
 {
-    private readonly HttpClient _httpClient;
-    private readonly IAsyncPolicy<HttpResponseMessage> _policy;
-    private readonly PaymentGatewaySettings _settings;
-    private readonly ILogger<StripePaymentGateway> _logger;
+    private readonly HttpClient _httpClient = httpClient;
+    private readonly IAsyncPolicy<HttpResponseMessage> _policy = policy;
+    private readonly ILogger<StripePaymentGateway> _logger = logger;
     private const string StripeApiUrl = "https://api.stripe.com/v1";
-
-    public StripePaymentGateway(
-        HttpClient httpClient,
-        IAsyncPolicy<HttpResponseMessage> policy,
-        IOptions<PaymentGatewaySettings> settings,
-        ILogger<StripePaymentGateway> logger)
-    {
-        _httpClient = httpClient;
-        _policy = policy;
-        _settings = settings.Value;
-        _logger = logger;
-
-        // Configure HttpClient
-        _httpClient.DefaultRequestHeaders.Authorization = 
-            new AuthenticationHeaderValue("Bearer", _settings.ApiKey);
-    }
 
     /// <summary>
     /// Charges a payment amount using Stripe API with Polly resilience policies.

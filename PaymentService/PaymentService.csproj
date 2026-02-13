@@ -1,4 +1,4 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
@@ -9,6 +9,7 @@
     <DocumentationFile>$(OutputPath)$(AssemblyName).xml</DocumentationFile>
     <!-- Suppress warnings about missing XML comments (CS1591) -->
     <NoWarn>1591</NoWarn>
+    <UserSecretsId>ba16c3cd-8d8a-45b9-b9d9-8de8f05c1ac3</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

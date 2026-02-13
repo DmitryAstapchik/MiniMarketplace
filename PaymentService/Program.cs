@@ -5,8 +5,11 @@ using Microsoft.OpenApi;
 using PaymentService.Authentication;
 using PaymentService.Configuration;
 using PaymentService.Extensions;
+using PaymentService.Services.Implementations;
+using PaymentService.Services.Interfaces;
 using PaymentService.Validators;
 using Serilog;
+using System.Net.Http.Headers;
 using System.Reflection;
 using System.Text.Json.Serialization;
 
@@ -22,6 +25,12 @@ builder.Host.UseSerilog((ctx, lc) => lc
 builder.Services.Configure<MongoDbSettings>(builder.Configuration.GetSection("MongoDB"));
 builder.Services.Configure<RabbitMqSettings>(builder.Configuration.GetSection("RabbitMQ"));
 builder.Services.Configure<PaymentGatewaySettings>(builder.Configuration.GetSection("PaymentGateway"));
+builder.Services.AddHttpClient<IPaymentGateway, StripePaymentGateway>(client =>
+{
+    var apiKey = builder.Configuration["Stripe:ApiKey"];
+    client.DefaultRequestHeaders.Authorization =
+        new AuthenticationHeaderValue("Bearer", apiKey);
+});
 
 // 🧩 ASP.NET Core essentials
 // 1. Authentication
