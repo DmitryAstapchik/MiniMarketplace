@@ -76,15 +76,11 @@ public static class ServiceCollectionExtensions
         // AutoMapper
         services.AddAutoMapper(cfg => cfg.AddProfile<PaymentMappingProfile>());
 
-        // HttpClient for external API calls
-        services.AddHttpClient();
-
         // Resilience policies for Polly
         services.AddResiliencePolicies();
 
         // Business services
         services.AddScoped<IPaymentService, Services.Implementations.PaymentService>();
-        services.AddScoped<IPaymentGateway, StripePaymentGateway>();
 
         return services;
     }

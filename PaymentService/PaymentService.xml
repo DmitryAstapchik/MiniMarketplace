@@ -41,6 +41,12 @@
             Registers all dependencies required by the PaymentService module.
             </summary>
         </member>
+        <member name="M:PaymentService.Services.Implementations.StripePaymentGateway.ChargeAsync(System.Decimal,System.Threading.CancellationToken)">
+            <summary>
+            Charges a payment amount using Stripe API with Polly resilience policies.
+            Policies include: Retry, Circuit Breaker, and Timeout.
+            </summary>
+        </member>
         <member name="M:PaymentService.Services.Interfaces.IPaymentGateway.ChargeAsync(System.Decimal,System.Threading.CancellationToken)">
             <summary>Process payment and return gateway transaction id and success flag</summary>
         </member>
