@@ -6,6 +6,7 @@ using PaymentService.Mapping;
 using PaymentService.Repositories;
 using PaymentService.Services.Implementations;
 using PaymentService.Services.Interfaces;
+using Polly;
 
 namespace PaymentService.Extensions;
 
@@ -75,9 +76,59 @@ public static class ServiceCollectionExtensions
         // AutoMapper
         services.AddAutoMapper(cfg => cfg.AddProfile<PaymentMappingProfile>());
 
+        // HttpClient for external API calls
+        services.AddHttpClient();
+
+        // Resilience policies for Polly
+        services.AddResiliencePolicies();
+
         // Business services
         services.AddScoped<IPaymentService, Services.Implementations.PaymentService>();
         services.AddScoped<IPaymentGateway, StripePaymentGateway>();
+
+        return services;
+    }
+
+    // 🔹 Resilience Policies (Polly)
+    private static IServiceCollection AddResiliencePolicies(this IServiceCollection services)
+    {
+        // Retry policy: Retry up to 3 times with exponential backoff
+        var retryPolicy = Policy.Handle<HttpRequestException>()
+            .Or<TimeoutException>()
+            .OrResult<HttpResponseMessage>(r => !r.IsSuccessStatusCode)
+            .WaitAndRetryAsync(
+                retryCount: 3,
+                sleepDurationProvider: attempt =>
+                    TimeSpan.FromSeconds(Math.Pow(2, attempt)), // 2s, 4s, 8s
+                onRetry: (outcome, timespan, retryCount, context) =>
+                {
+                    System.Diagnostics.Debug.WriteLine($"Retry #{retryCount} after {timespan.TotalSeconds}s for Stripe API call");
+                });
+
+        // Circuit breaker policy: Open circuit after 3 failures within 5 seconds
+        var circuitBreakerPolicy = Policy
+            .HandleResult<HttpResponseMessage>(r => !r.IsSuccessStatusCode) // Обрабатываем плохие статус-коды
+            .Or<HttpRequestException>() // И ошибки сети
+            .Or<TimeoutException>()
+            .CircuitBreakerAsync(
+                handledEventsAllowedBeforeBreaking: 3,
+                durationOfBreak: TimeSpan.FromSeconds(5),
+                onBreak: (outcome, timespan, context) =>
+                {
+                    System.Diagnostics.Debug.WriteLine($"Circuit breaker opened for {timespan.TotalSeconds}s due to Stripe API failures");
+                },
+                onReset: (context) =>
+                {
+                    System.Diagnostics.Debug.WriteLine("Circuit breaker reset");
+                });
+
+        // Timeout policy: Cancel if request takes longer than 10 seconds
+        var timeoutPolicy = Policy.TimeoutAsync<HttpResponseMessage>(TimeSpan.FromSeconds(10));
+
+        // Combine all policies: Retry → CircuitBreaker → Timeout
+        var combinedPolicy = Policy.WrapAsync(retryPolicy, circuitBreakerPolicy, timeoutPolicy);
+
+        services.AddSingleton<IAsyncPolicy<HttpResponseMessage>>(combinedPolicy);
 
         return services;
     }
