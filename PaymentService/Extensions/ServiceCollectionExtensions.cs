@@ -7,6 +7,7 @@ using PaymentService.Repositories;
 using PaymentService.Services.Implementations;
 using PaymentService.Services.Interfaces;
 using Polly;
+using System.Text.Json.Serialization;
 
 namespace PaymentService.Extensions;
 
@@ -60,6 +61,12 @@ public static class ServiceCollectionExtensions
                 cfg.ReceiveEndpoint("orders.payment", e =>
                 {
                     e.ConfigureConsumer<OrderCreatedConsumer>(context);
+                });
+
+                cfg.ConfigureJsonSerializerOptions(options =>
+                {
+                    options.Converters.Add(new JsonStringEnumConverter());
+                    return options;
                 });
             });
         });

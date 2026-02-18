@@ -4,10 +4,12 @@ WORKDIR /src
 
 # Копируем csproj и делаем restore
 COPY PaymentService/*.csproj ./PaymentService/
+COPY PaymentService.Contracts/*.csproj ./PaymentService.Contracts/
 RUN dotnet restore PaymentService/PaymentService.csproj
 
 # Копируем весь проект и публикуем
 COPY PaymentService/ ./PaymentService/
+COPY PaymentService.Contracts/ ./PaymentService.Contracts/
 RUN dotnet publish PaymentService/PaymentService.csproj -c Release -o /app/publish
 
 # Stage 2: Runtime

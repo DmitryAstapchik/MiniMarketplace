@@ -1,6 +1,5 @@
 using FluentValidation;
 using FluentValidation.AspNetCore;
-using MassTransit;
 using Microsoft.OpenApi;
 using PaymentService.Authentication;
 using PaymentService.Configuration;
@@ -77,18 +76,6 @@ builder.Services
     {
         o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
     });
-
-builder.Services.AddMassTransit(x =>
-{
-    x.UsingRabbitMq((context, cfg) =>
-    {
-        cfg.ConfigureJsonSerializerOptions(options =>
-        {
-            options.Converters.Add(new JsonStringEnumConverter());
-            return options;
-        });
-    });
-});
 
 // ✅ FluentValidation
 builder.Services.AddFluentValidationAutoValidation();
